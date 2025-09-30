@@ -1,0 +1,150 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Production builds
+build/
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Database
+*.db
+*.sqlite
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Windows
+nul
+
+# Windows system directories
+AppData/
+Application Data/
+Local Settings/
+My Documents/
+Cookies/
+NetHood/
+PrintHood/
+Recent/
+SendTo/
+Templates/
+시작 메뉴/
+
+# Cache directories
+.cache/
+.gradle/
+.cursor/
+.cursor-tutor/
+.cursor-tutor-1/
+.arduinoIDE/
+.codeium/
+.platformio/
+.ollama/
+.continuum/
+.expo/
+.idlerc/
+.ipynb_checkpoints/
+.ipython/
+.jupyter/
+.matplotlib/
+.streamlit/
+.swt/
+.windsurf/
+__pycache__/
+*.pyc
+*.pyo
+
+# Large project directories
+"My project"/
+"Creative Cloud Files*"/
+Creative Cloud Files*/
+CrossDevice/
+vmlogs/
+
+# Windows user directories
+3D Objects/
+Contacts/
+Desktop/
+Documents/
+Downloads/
+Favorites/
+Links/
+MicrosoftEdgeBackups/
+Music/
+OneDrive/
+Pictures/
+Searches/
+Videos/
+
+# Windows system files
+NTUSER.DAT*
+ntuser.dat*
+ntuser.ini
+*.LOG1
+*.LOG2
+Sti_Trace.log
+inittk.ini
+inst.ini
+nuuid.ini
+useruid.ini
+
+# BFG Cleaner reports
+..bfg-report/
+
+# Claude Code files
+.claude*
+.claude/
+
+# Temporary and cache files
+*.7z
+*.exe
+*.zip
+*.png
+*.jpg
+*.mp4
+
+# Unity project files
+*.meta
+Library/
+Temp/
+obj/
+Build/
+Builds/
+Logs/
+
+# Development tools
+.ssh/
+.config/
