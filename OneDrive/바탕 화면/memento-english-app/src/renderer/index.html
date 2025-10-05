@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memento English 📚</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #282c34;
+            color: white;
+            text-align: center;
+            padding: 50px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #61dafb;
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .status-message {
+            background-color: #444;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 30px 0;
+            font-size: 18px;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .voice-button {
+            background-color: #61dafb;
+            border: none;
+            padding: 15px 25px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #282c34;
+            font-weight: bold;
+            min-width: 200px;
+        }
+
+        .voice-button:hover {
+            background-color: #21a8c6;
+        }
+
+        .info-panel {
+            background-color: #1e2328;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 40px;
+            text-align: left;
+        }
+
+        .info-panel h3 {
+            color: #61dafb;
+            margin-bottom: 15px;
+        }
+
+        .info-panel ul {
+            padding-left: 20px;
+        }
+
+        .info-panel li {
+            margin: 10px 0;
+            font-size: 16px;
+        }
+
+        .preset-button {
+            background-color: #444;
+            border: 1px solid #61dafb;
+            color: #61dafb;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .preset-button:hover {
+            background-color: #61dafb;
+            color: #282c34;
+        }
+
+        .input-container {
+            margin: 20px 0;
+        }
+
+        #textInput {
+            background-color: #444;
+            color: white;
+            border: 2px solid #61dafb;
+        }
+
+        #textInput:focus {
+            outline: none;
+            border-color: #21a8c6;
+            box-shadow: 0 0 5px rgba(97, 218, 251, 0.5);
+        }
+
+        .performance-panel {
+            background-color: #1e2328;
+            border: 1px solid #61dafb;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px auto;
+            max-width: 400px;
+            text-align: left;
+        }
+
+        .performance-panel div {
+            color: white;
+            margin: 5px 0;
+        }
+
+        .performance-panel span {
+            color: #61dafb;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Memento English 📚</h1>
+        <p style="font-size: 20px;">자유로운 영어 대화로 한국어 의존도 0% 만들기</p>
+
+        <div class="status-message">
+            <p id="statusMessage">✅ Step 1.5 완료! 성능 모니터링 완성 🎉 다음은 Step 1.6 (음성 품질 확인)입니다. 프리셋 버튼들을 클릭해서 다양한 음성 품질을 테스트해보세요!</p>
+        </div>
+
+        <div class="input-container">
+            <input type="text"
+                   id="textInput"
+                   placeholder="음성으로 변환할 텍스트를 입력하세요..."
+                   value="Hi"
+                   style="width: 60%; padding: 15px; font-size: 16px; border-radius: 10px; border: 2px solid #61dafb; margin-bottom: 20px;">
+        </div>
+
+        <div class="button-container">
+            <button onclick="testCustomVoiceOutput()" class="voice-button">
+                🎵 Custom Text to Speech
+            </button>
+            <button onclick="testVoiceInput()" class="voice-button" id="voiceInputButton">
+                🎤 Start Voice Input
+            </button>
+        </div>
+
+        <div class="preset-container" style="margin: 20px 0;">
+            <p style="color: #61dafb; font-weight: bold;">빠른 테스트 (음성 인식이 안 될 때도 사용 가능!):</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="setPresetText('Hi')" class="preset-button">Hi</button>
+                <button onclick="setPresetText('Hello, how are you today?')" class="preset-button">긴 문장</button>
+                <button onclick="setPresetText('Good morning!')" class="preset-button">Good morning</button>
+                <button onclick="setPresetText('Thank you very much!')" class="preset-button">Thank you</button>
+                <button onclick="setPresetText('Nice to meet you.')" class="preset-button">Nice to meet you</button>
+            </div>
+        </div>
+
+        <div class="performance-panel" id="performancePanel" style="display: none;">
+            <h4 style="color: #61dafb; margin-bottom: 10px;">📊 성능 통계</h4>
+            <div id="performanceStats" style="font-size: 14px; line-height: 1.6;">
+                <div>총 요청: <span id="totalRequests">0</span>회</div>
+                <div>캐시 히트율: <span id="cacheHitRate">0%</span></div>
+                <div>평균 응답시간: <span id="averageTime">0ms</span> (<span id="performanceGrade">N/A</span>)</div>
+                <div>최소/최대: <span id="minMaxTime">N/A</span></div>
+            </div>
+            <button onclick="togglePerformancePanel()" style="margin-top: 10px; padding: 5px 10px; background: #444; color: #61dafb; border: 1px solid #61dafb; border-radius: 4px; cursor: pointer;">숨기기</button>
+        </div>
+
+        <div style="text-align: center; margin: 10px 0;">
+            <button onclick="togglePerformancePanel()" id="showStatsButton" style="padding: 8px 15px; background: #444; color: #61dafb; border: 1px solid #61dafb; border-radius: 6px; cursor: pointer; font-size: 12px;">📊 성능 통계 보기</button>
+        </div>
+
+        <!-- Claude AI Conversation Section -->
+        <div class="status-message" style="background-color: #0d4429; border: 2px solid #16a34a;">
+            <h3 style="color: #22c55e; margin-bottom: 15px;">🎉 Step 2.4: 영어 유도 응답 시스템 완성!</h3>
+            <p>💬 새로운 기능: 문맥 기반 영어 표현 제안</p>
+            <p>📈 단계별 난이도 자동 조절 (초급→중급→고급)</p>
+            <p>🎯 학습자 수준 파악 및 맞춤형 응답</p>
+            <p>✨ Sarah가 구체적인 영어 표현 예시 제공!</p>
+        </div>
+
+        <!-- Language Statistics Panel -->
+        <div class="language-stats-panel" id="languageStatsPanel" style="display: none; background-color: #1e2328; border: 2px solid #f59e0b; border-radius: 10px; padding: 15px; margin: 15px auto; max-width: 500px; text-align: left;">
+            <h4 style="color: #f59e0b; margin-bottom: 10px;">🔍 언어 사용 통계</h4>
+            <div id="languageStatsContent" style="font-size: 14px; line-height: 1.8; color: white;">
+                <div>현재 메시지: <span id="currentLanguage" style="color: #f59e0b; font-weight: bold;">-</span></div>
+                <div>전체 메시지: <span id="totalMsgs" style="color: #61dafb;">0</span>개</div>
+                <div>영어: <span id="englishMsgs" style="color: #22c55e;">0</span>개 | 한국어: <span id="koreanMsgs" style="color: #f59e0b;">0</span>개 | 혼합: <span id="mixedMsgs" style="color: #a855f7;">0</span>개</div>
+                <div>한국어 사용률: <span id="koreanUsageRate" style="color: #f59e0b; font-weight: bold;">0%</span></div>
+                <div style="margin-top: 10px; padding: 10px; background-color: #0f172a; border-radius: 5px; font-size: 12px; color: #94a3b8;">
+                    💡 목표: 한국어 의존도 0%로 만들기! 영어로 대화할수록 Sarah가 더 칭찬해줘요 🎉
+                </div>
+            </div>
+            <button onclick="toggleLanguageStats()" style="margin-top: 10px; padding: 5px 10px; background: #444; color: #f59e0b; border: 1px solid #f59e0b; border-radius: 4px; cursor: pointer;">숨기기</button>
+        </div>
+
+        <div style="text-align: center; margin: 10px 0;">
+            <button onclick="toggleLanguageStats()" id="showLanguageStatsButton" style="padding: 8px 15px; background: #444; color: #f59e0b; border: 1px solid #f59e0b; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍 언어 통계 보기</button>
+        </div>
+
+        <div class="input-container">
+            <input type="text"
+                   id="chatInput"
+                   placeholder="Claude와 대화할 메시지를 입력하세요... (영어 권장)"
+                   value="Hi Sarah! I'm studying English. Can you help me?"
+                   style="width: 70%; padding: 15px; font-size: 16px; border-radius: 10px; border: 2px solid #22c55e; margin-bottom: 20px; background-color: #1e2328; color: white;">
+        </div>
+
+        <div class="preset-container" style="margin: 20px 0;">
+            <p style="color: #22c55e; font-weight: bold;">🎯 Step 2.4 표현 제안 테스트:</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="setChatPreset('안녕하세요!')" class="preset-button">🔰 인사 (초급)</button>
+                <button onclick="setChatPreset('영어 공부가 어려워요')" class="preset-button">🔰 어려움 표현</button>
+                <button onclick="setChatPreset('도와주세요')" class="preset-button">🔰 도움 요청</button>
+                <button onclick="setChatPreset('저는 책 읽는 것을 좋아해요')" class="preset-button">🔶 취미 표현 (중급)</button>
+                <button onclick="setChatPreset('What do you think about Korean food?')" class="preset-button">🇺🇸 영어 질문</button>
+                <button onclick="setChatPreset('I love books! What about you?')" class="preset-button">🇺🇸 영어 대화</button>
+            </div>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 10px;">
+                💡 한국어로 말하면 Sarah가 영어 표현 2-3개를 제안해줘요!
+            </p>
+        </div>
+
+        <div class="button-container">
+            <button onclick="console.log('🔧 Claude 버튼 클릭됨'); testClaudeConversation()" class="voice-button" style="background-color: #22c55e;">
+                🤖 Chat with Claude (Sarah)
+            </button>
+            <button onclick="console.log('🔧 Full Test 버튼 클릭됨'); testFullConversation()" class="voice-button" style="background-color: #a855f7;">
+                🎭 Full Test: Chat + Voice
+            </button>
+        </div>
+
+        <div class="conversation-container" id="conversationContainer" style="display: none; background-color: #1e2328; border-radius: 15px; padding: 20px; margin: 20px 0; text-align: left; max-height: 400px; overflow-y: auto;">
+            <h4 style="color: #22c55e; margin-bottom: 15px;">💬 Conversation History</h4>
+            <div id="conversationHistory"></div>
+            <button onclick="clearConversation()" style="margin-top: 10px; padding: 5px 10px; background: #444; color: #22c55e; border: 1px solid #22c55e; border-radius: 4px; cursor: pointer;">Clear History</button>
+        </div>
+
+        <div class="info-panel">
+            <h3>🎯 Current Phase: 2 (AI 대화 엔진)</h3>
+            <h4>📍 Current Step: 2.4 (영어 유도 응답 시스템) ✨ 완성!</h4>
+            <p><strong>⚡ 3대 핵심 요소:</strong></p>
+            <ul>
+                <li>🎤 진짜 사람 목소리 (ElevenLabs/OpenAI) ✅</li>
+                <li>⚡ 1초 이내 응답 ✅ (평균 645ms)</li>
+                <li>🧠 완벽한 장기 기억 📝</li>
+            </ul>
+
+            <h4 style="color: #22c55e; margin-top: 25px;">🆕 Step 2.4 새로운 기능:</h4>
+            <ul>
+                <li>💬 문맥 기반 영어 표현 제안 (2-3개씩)</li>
+                <li>📈 단계별 난이도 자동 조절</li>
+                <li>  - 초급 (1-5 메시지): 5-7단어 짧은 문장</li>
+                <li>  - 중급 (6-15 메시지): 8-12단어 문장</li>
+                <li>  - 고급 (16+ 메시지): 자연스러운 대화</li>
+                <li>🎯 일반 패턴 인식 (인사, 도움, 좋아요 등)</li>
+                <li>✨ 상황별 맞춤형 표현 제공</li>
+            </ul>
+
+            <h4 style="color: #22c55e; margin-top: 20px;">🧪 테스트 방법:</h4>
+            <ul>
+                <li>1️⃣ "🔰 인사" 버튼 → Sarah가 영어 인사말 제안</li>
+                <li>2️⃣ "🔰 어려움 표현" → 여러 표현 방법 제시</li>
+                <li>3️⃣ 여러 번 대화 → 난이도 증가 체험</li>
+                <li>4️⃣ 16번째 메시지 → 고급 표현 확인</li>
+            </ul>
+
+            <h4 style="color: #22c55e; margin-top: 20px;">📚 Phase 2 진행률: 57% (4/7)</h4>
+            <ul>
+                <li>✅ Step 2.1: Claude API 단독 테스트</li>
+                <li>✅ Step 2.2: Sarah 페르소나 정의</li>
+                <li>✅ Step 2.3: 한국어 감지 로직</li>
+                <li>✅ Step 2.4: 영어 유도 응답 시스템</li>
+                <li>⏳ Step 2.5: 대화 컨텍스트 유지</li>
+                <li>⏳ Step 2.6: 자유 대화 테스트</li>
+                <li>⏳ Step 2.7: 전체 AI 시스템 통합 테스트</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        async function testCustomVoiceOutput() {
+            const textInput = document.getElementById('textInput');
+            const statusMessage = document.getElementById('statusMessage');
+            const text = textInput.value.trim();
+
+            if (!text) {
+                statusMessage.textContent = '❌ 텍스트를 입력해주세요';
+                return;
+            }
+
+            statusMessage.textContent = `🎵 "${text}" 음성 생성 중...`;
+
+            try {
+                const result = await ipcRenderer.invoke('text-to-speech', text);
+                if (result.success) {
+                    statusMessage.textContent = `✅ ${result.message} (크기: ${(result.audioSize / 1024).toFixed(1)}KB)`;
+                } else {
+                    statusMessage.textContent = result.message;
+                }
+            } catch (error) {
+                statusMessage.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        // Speech Recognition Variables
+        let recognition = null;
+        let isListening = false;
+
+        function initializeSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                console.error('Speech recognition not supported');
+                return false;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            recognition.maxAlternatives = 1;
+
+            // Electron 환경에서 네트워크 문제 해결을 위한 설정
+            try {
+                recognition.serviceURI = 'wss://www.google.com/speech-api/v2/recognize';
+            } catch (e) {
+                console.log('ServiceURI 설정 실패, 기본값 사용');
+            }
+
+            recognition.onstart = function() {
+                isListening = true;
+                console.log('🎤 Speech recognition started');
+                updateVoiceInputButton(true);
+            };
+
+            recognition.onresult = function(event) {
+                let finalTranscript = '';
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (finalTranscript) {
+                    document.getElementById('textInput').value = finalTranscript.trim();
+                    document.getElementById('statusMessage').textContent = `✅ 음성 인식 완료: "${finalTranscript.trim()}"`;
+                } else if (interimTranscript) {
+                    document.getElementById('statusMessage').textContent = `🎤 듣는 중: "${interimTranscript}"`;
+                }
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                let errorMessage = '음성 인식 오류가 발생했습니다';
+                let suggestion = '';
+
+                switch(event.error) {
+                    case 'no-speech':
+                        errorMessage = '음성이 감지되지 않았습니다. 다시 시도해주세요';
+                        suggestion = '마이크에 가까이서 명확하게 말해보세요';
+                        break;
+                    case 'audio-capture':
+                        errorMessage = '마이크에 접근할 수 없습니다. 권한을 확인해주세요';
+                        suggestion = '브라우저 주소창 옆 마이크 아이콘을 클릭하여 권한을 허용하세요';
+                        break;
+                    case 'not-allowed':
+                        errorMessage = '마이크 권한이 거부되었습니다';
+                        suggestion = '브라우저 설정에서 마이크 권한을 허용해주세요';
+                        break;
+                    case 'network':
+                        errorMessage = '인터넷 연결 문제로 음성 인식을 사용할 수 없습니다';
+                        suggestion = '대안: 키보드로 직접 텍스트를 입력해주세요';
+                        break;
+                    case 'service-not-allowed':
+                        errorMessage = '음성 인식 서비스에 접근할 수 없습니다';
+                        suggestion = '키보드로 텍스트를 입력하시거나 네트워크 연결을 확인해주세요';
+                        break;
+                    default:
+                        errorMessage = `음성 인식 오류: ${event.error}`;
+                        suggestion = '키보드로 직접 텍스트를 입력해주세요';
+                }
+
+                document.getElementById('statusMessage').innerHTML = `❌ ${errorMessage}<br>💡 ${suggestion}`;
+                updateVoiceInputButton(false);
+
+                // 네트워크 에러인 경우 텍스트 입력으로 안내
+                if (event.error === 'network' || event.error === 'service-not-allowed') {
+                    setTimeout(() => {
+                        document.getElementById('statusMessage').innerHTML = '💡 음성 인식이 안 되시나요? 키보드로 직접 입력하신 후 "Custom Text to Speech" 버튼을 눌러보세요!';
+                        document.getElementById('textInput').focus();
+                    }, 3000);
+                }
+            };
+
+            recognition.onend = function() {
+                isListening = false;
+                console.log('🛑 Speech recognition ended');
+                updateVoiceInputButton(false);
+            };
+
+            return true;
+        }
+
+        function updateVoiceInputButton(listening) {
+            const button = document.getElementById('voiceInputButton');
+            if (listening) {
+                button.textContent = '🛑 Stop Listening';
+                button.style.backgroundColor = '#ff6b6b';
+                button.style.color = 'white';
+            } else {
+                button.textContent = '🎤 Start Voice Input';
+                button.style.backgroundColor = '#61dafb';
+                button.style.color = '#282c34';
+            }
+        }
+
+        async function testVoiceInput() {
+            if (!recognition) {
+                if (!initializeSpeechRecognition()) {
+                    document.getElementById('statusMessage').textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않습니다';
+                    return;
+                }
+            }
+
+            if (isListening) {
+                recognition.stop();
+                document.getElementById('statusMessage').textContent = '🛑 음성 인식을 중지했습니다';
+            } else {
+                document.getElementById('statusMessage').textContent = '🎤 음성 인식을 시작합니다. 말씀해주세요...';
+                try {
+                    recognition.start();
+                } catch (error) {
+                    console.error('Failed to start recognition:', error);
+                    document.getElementById('statusMessage').textContent = '❌ 음성 인식을 시작할 수 없습니다';
+                }
+            }
+        }
+
+        function setPresetText(text) {
+            const textInput = document.getElementById('textInput');
+            textInput.value = text;
+            textInput.focus();
+        }
+
+        function setChatPreset(text) {
+            const chatInput = document.getElementById('chatInput');
+            chatInput.value = text;
+            chatInput.focus();
+        }
+
+        // Performance monitoring functions
+        async function updatePerformanceDisplay() {
+            try {
+                const result = await ipcRenderer.invoke('get-performance-stats');
+                if (result.success) {
+                    const stats = result.stats;
+                    document.getElementById('totalRequests').textContent = stats.totalRequests;
+                    document.getElementById('cacheHitRate').textContent = stats.cacheHitRate;
+                    document.getElementById('averageTime').textContent = `${stats.averageResponseTime}ms`;
+                    document.getElementById('performanceGrade').textContent = stats.performanceGrade;
+
+                    const minMax = stats.fastestResponse > 0 && stats.slowestResponse > 0
+                        ? `${stats.fastestResponse}ms / ${stats.slowestResponse}ms`
+                        : 'N/A';
+                    document.getElementById('minMaxTime').textContent = minMax;
+                }
+            } catch (error) {
+                console.error('Failed to update performance stats:', error);
+            }
+        }
+
+        function togglePerformancePanel() {
+            const panel = document.getElementById('performancePanel');
+            const button = document.getElementById('showStatsButton');
+
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                button.style.display = 'none';
+                updatePerformanceDisplay();
+            } else {
+                panel.style.display = 'none';
+                button.style.display = 'inline-block';
+            }
+        }
+
+        // Auto-update performance stats after each voice output
+        const originalTestCustomVoiceOutput = testCustomVoiceOutput;
+        testCustomVoiceOutput = async function() {
+            await originalTestCustomVoiceOutput();
+            // Update performance display if panel is visible
+            if (document.getElementById('performancePanel').style.display === 'block') {
+                setTimeout(updatePerformanceDisplay, 100);
+            }
+        };
+
+        // Conversation history for Claude API
+        let conversationHistory = [];
+
+        // Language statistics toggle function
+        function toggleLanguageStats() {
+            const panel = document.getElementById('languageStatsPanel');
+            const button = document.getElementById('showLanguageStatsButton');
+
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                button.style.display = 'none';
+            } else {
+                panel.style.display = 'none';
+                button.style.display = 'inline-block';
+            }
+        }
+
+        // Update language statistics display
+        function updateLanguageStatsDisplay(languageDetection, languageStats) {
+            // Map language codes to Korean labels
+            const languageLabels = {
+                'korean': '🇰🇷 한국어',
+                'english': '🇺🇸 영어',
+                'mixed': '🔀 혼합',
+                'unknown': '❓ 알 수 없음'
+            };
+
+            document.getElementById('currentLanguage').textContent = languageLabels[languageDetection.detected] || languageDetection.detected;
+            document.getElementById('totalMsgs').textContent = languageStats.totalMessages;
+            document.getElementById('englishMsgs').textContent = languageStats.englishMessages;
+            document.getElementById('koreanMsgs').textContent = languageStats.koreanMessages;
+            document.getElementById('mixedMsgs').textContent = languageStats.mixedMessages;
+            document.getElementById('koreanUsageRate').textContent = `${languageStats.koreanUsageRate}%`;
+
+            // Auto-show panel if Korean is detected
+            if (languageDetection.hasKorean && document.getElementById('languageStatsPanel').style.display === 'none') {
+                console.log('🔍 Korean detected! Auto-showing language stats panel');
+                toggleLanguageStats();
+            }
+        }
+
+        // Claude API conversation function
+        async function testClaudeConversation() {
+            console.log('🔧 testClaudeConversation 함수 호출됨');
+
+            const chatInput = document.getElementById('chatInput');
+            const statusMessage = document.getElementById('statusMessage');
+
+            console.log('🔧 Elements found:', {
+                chatInput: !!chatInput,
+                statusMessage: !!statusMessage
+            });
+
+            const userMessage = chatInput.value.trim();
+            console.log('🔧 User message:', userMessage);
+
+            if (!userMessage) {
+                statusMessage.textContent = '❌ 메시지를 입력해주세요';
+                return;
+            }
+
+            statusMessage.textContent = `🤖 Claude에게 메시지를 보내는 중: "${userMessage}"`;
+            console.log('🔧 IPC 호출 시작...');
+
+            try {
+                const result = await ipcRenderer.invoke('chat-with-claude', userMessage, conversationHistory);
+                console.log('🔧 IPC 결과:', result);
+
+                if (result.success) {
+                    // Add user message to history
+                    conversationHistory.push({
+                        role: 'user',
+                        content: userMessage
+                    });
+
+                    // Add AI response to history
+                    conversationHistory.push({
+                        role: 'assistant',
+                        content: result.message
+                    });
+
+                    // Update UI
+                    updateConversationDisplay();
+
+                    // Step 2.3: Update language statistics display
+                    if (result.languageDetection && result.languageStats) {
+                        updateLanguageStatsDisplay(result.languageDetection, result.languageStats);
+
+                        // Show language info in status message
+                        const langEmoji = result.languageDetection.detected === 'korean' ? '🇰🇷' :
+                                         result.languageDetection.detected === 'english' ? '🇺🇸' : '🔀';
+                        statusMessage.textContent = `✅ Claude 응답 완료! (${result.responseTime}ms) ${langEmoji} 감지된 언어: ${result.languageDetection.detected}`;
+                    } else {
+                        statusMessage.textContent = `✅ Claude 응답 완료! (${result.responseTime}ms)`;
+                    }
+
+                    // Clear input
+                    chatInput.value = '';
+                } else {
+                    statusMessage.textContent = `❌ Claude 오류: ${result.error}`;
+                }
+            } catch (error) {
+                statusMessage.textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        // Full conversation test (Chat + Voice output)
+        async function testFullConversation() {
+            const chatInput = document.getElementById('chatInput');
+            const statusMessage = document.getElementById('statusMessage');
+            const userMessage = chatInput.value.trim();
+
+            if (!userMessage) {
+                statusMessage.textContent = '❌ 메시지를 입력해주세요';
+                return;
+            }
+
+            statusMessage.textContent = `🎭 풀 테스트 시작: Claude 대화 + 음성 출력`;
+
+            try {
+                // Step 1: Get Claude response
+                const claudeResult = await ipcRenderer.invoke('chat-with-claude', userMessage, conversationHistory);
+
+                if (claudeResult.success) {
+                    // Add to conversation history
+                    conversationHistory.push({
+                        role: 'user',
+                        content: userMessage
+                    });
+
+                    conversationHistory.push({
+                        role: 'assistant',
+                        content: claudeResult.message
+                    });
+
+                    updateConversationDisplay();
+
+                    // Step 2.3: Update language statistics
+                    if (claudeResult.languageDetection && claudeResult.languageStats) {
+                        updateLanguageStatsDisplay(claudeResult.languageDetection, claudeResult.languageStats);
+                    }
+
+                    statusMessage.textContent = `🎵 Claude 응답을 음성으로 변환 중...`;
+
+                    // Step 2: Convert Claude's response to speech
+                    const speechResult = await ipcRenderer.invoke('text-to-speech', claudeResult.message);
+
+                    if (speechResult.success) {
+                        const langEmoji = claudeResult.languageDetection ?
+                            (claudeResult.languageDetection.detected === 'korean' ? '🇰🇷' :
+                             claudeResult.languageDetection.detected === 'english' ? '🇺🇸' : '🔀') : '';
+                        statusMessage.textContent = `✅ 풀 테스트 완료! ${langEmoji} Claude: ${claudeResult.responseTime}ms, 음성: ${speechResult.responseTime}ms`;
+                    } else {
+                        statusMessage.textContent = `⚠️ Claude 성공, 음성 실패: ${speechResult.message}`;
+                    }
+
+                    // Clear input
+                    chatInput.value = '';
+                } else {
+                    statusMessage.textContent = `❌ Claude 오류: ${claudeResult.error}`;
+                }
+            } catch (error) {
+                statusMessage.textContent = `❌ 풀 테스트 오류: ${error.message}`;
+            }
+        }
+
+        // Update conversation display
+        function updateConversationDisplay() {
+            const container = document.getElementById('conversationContainer');
+            const history = document.getElementById('conversationHistory');
+
+            // Show container
+            container.style.display = 'block';
+
+            // Build conversation HTML
+            let html = '';
+            conversationHistory.forEach((msg, index) => {
+                const isUser = msg.role === 'user';
+                const bgColor = isUser ? '#1e40af' : '#16a34a';
+                const textColor = 'white';
+                const label = isUser ? '👤 You' : '🤖 Sarah';
+
+                html += `
+                    <div style="margin: 10px 0; padding: 10px; background-color: ${bgColor}; border-radius: 8px; color: ${textColor};">
+                        <div style="font-weight: bold; margin-bottom: 5px;">${label}:</div>
+                        <div style="line-height: 1.4;">${msg.content}</div>
+                    </div>
+                `;
+            });
+
+            history.innerHTML = html;
+
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Clear conversation history
+        function clearConversation() {
+            conversationHistory = [];
+            document.getElementById('conversationContainer').style.display = 'none';
+            document.getElementById('statusMessage').textContent = '🗑️ 대화 기록을 삭제했습니다';
+        }
+
+        // DOM ready event - unified
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔧 DOM 로딩 완료');
+
+            const textInput = document.getElementById('textInput');
+            const chatInput = document.getElementById('chatInput');
+
+            console.log('🔧 요소 확인:', {
+                textInput: !!textInput,
+                chatInput: !!chatInput
+            });
+
+            // Original voice output enter key
+            if (textInput) {
+                textInput.addEventListener('keypress', function(event) {
+                    if (event.key === 'Enter') {
+                        testCustomVoiceOutput();
+                    }
+                });
+            }
+
+            // Claude chat enter key
+            if (chatInput) {
+                chatInput.addEventListener('keypress', function(event) {
+                    if (event.key === 'Enter') {
+                        testClaudeConversation();
+                    }
+                });
+            }
+        });
+
+        // 앱 시작시 메시지
+        console.log('🚀 Memento English 앱이 시작되었습니다!');
+        console.log('🎉 Phase 1 완료! Phase 2 시작: AI 대화 엔진 🤖');
+        console.log('📋 Step 2.1: Claude API 단독 테스트 준비 완료!');
+    </script>
+</body>
+</html>

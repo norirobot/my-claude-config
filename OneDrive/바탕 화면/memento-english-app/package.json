@@ -1,0 +1,21 @@
+{
+  "name": "memento-english-app",
+  "version": "1.0.0",
+  "description": "자유로운 영어 대화로 한국어 의존도 0% 만들기",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["electron", "react", "english", "learning", "voice", "ai"],
+  "author": "Memento Team",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.12.2",
+    "dotenv": "^17.2.2",
+    "electron": "^38.2.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  }
+}
