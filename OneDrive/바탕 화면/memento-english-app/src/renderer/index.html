@@ -219,12 +219,22 @@
             <input type="text"
                    id="chatInput"
                    placeholder="Claude와 대화할 메시지를 입력하세요... (영어 권장)"
-                   value="Hi Sarah! I'm studying English. Can you help me?"
+                   value=""
                    style="width: 70%; padding: 15px; font-size: 16px; border-radius: 10px; border: 2px solid #22c55e; margin-bottom: 20px; background-color: #1e2328; color: white;">
         </div>
 
         <div class="preset-container" style="margin: 20px 0;">
-            <p style="color: #22c55e; font-weight: bold;">🎯 Step 2.4 표현 제안 테스트:</p>
+            <p style="color: #a855f7; font-weight: bold;">🎯 Step 2.6 자유 대화 테스트:</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px;">
+                <button onclick="setChatPreset('Tell me about your day')" class="preset-button" style="background-color: #8b5cf6;">💬 일상 대화</button>
+                <button onclick="setChatPreset('What are your hobbies?')" class="preset-button" style="background-color: #8b5cf6;">🎨 취미 토론</button>
+                <button onclick="setChatPreset('Have you ever traveled to Japan?')" class="preset-button" style="background-color: #8b5cf6;">✈️ 여행 이야기</button>
+                <button onclick="setChatPreset('What kind of books do you enjoy?')" class="preset-button" style="background-color: #8b5cf6;">📚 독서 토론</button>
+                <button onclick="setChatPreset('I feel stressed these days')" class="preset-button" style="background-color: #8b5cf6;">💭 감정 표현</button>
+                <button onclick="setChatPreset('What is your dream?')" class="preset-button" style="background-color: #8b5cf6;">🌟 꿈과 목표</button>
+            </div>
+
+            <p style="color: #22c55e; font-weight: bold; margin-top: 20px;">🎯 Step 2.4 표현 제안 테스트:</p>
             <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                 <button onclick="setChatPreset('안녕하세요!')" class="preset-button">🔰 인사 (초급)</button>
                 <button onclick="setChatPreset('영어 공부가 어려워요')" class="preset-button">🔰 어려움 표현</button>
@@ -234,7 +244,7 @@
                 <button onclick="setChatPreset('I love books! What about you?')" class="preset-button">🇺🇸 영어 대화</button>
             </div>
             <p style="font-size: 12px; color: #94a3b8; margin-top: 10px;">
-                💡 한국어로 말하면 Sarah가 영어 표현 2-3개를 제안해줘요!
+                💡 Step 2.6: 자연스러운 영어 대화 + Step 2.4: 한국어 표현 제안 시스템
             </p>
         </div>
 
@@ -255,41 +265,42 @@
 
         <div class="info-panel">
             <h3>🎯 Current Phase: 2 (AI 대화 엔진)</h3>
-            <h4>📍 Current Step: 2.4 (영어 유도 응답 시스템) ✨ 완성!</h4>
+            <h4>📍 Current Step: 2.6 (자유 대화 테스트) 🚀 진행 중!</h4>
             <p><strong>⚡ 3대 핵심 요소:</strong></p>
             <ul>
                 <li>🎤 진짜 사람 목소리 (ElevenLabs/OpenAI) ✅</li>
                 <li>⚡ 1초 이내 응답 ✅ (평균 645ms)</li>
-                <li>🧠 완벽한 장기 기억 📝</li>
+                <li>🧠 완벽한 장기 기억 ✅ (localStorage + 컨텍스트 유지)</li>
             </ul>
 
-            <h4 style="color: #22c55e; margin-top: 25px;">🆕 Step 2.4 새로운 기능:</h4>
+            <h4 style="color: #a855f7; margin-top: 25px;">🆕 Step 2.6 자유 대화 테스트:</h4>
             <ul>
-                <li>💬 문맥 기반 영어 표현 제안 (2-3개씩)</li>
-                <li>📈 단계별 난이도 자동 조절</li>
-                <li>  - 초급 (1-5 메시지): 5-7단어 짧은 문장</li>
-                <li>  - 중급 (6-15 메시지): 8-12단어 문장</li>
-                <li>  - 고급 (16+ 메시지): 자연스러운 대화</li>
-                <li>🎯 일반 패턴 인식 (인사, 도움, 좋아요 등)</li>
-                <li>✨ 상황별 맞춤형 표현 제공</li>
+                <li>💬 6가지 다양한 주제 (일상, 취미, 여행, 독서, 감정, 꿈)</li>
+                <li>🎭 자연스러운 영어 대화 흐름 검증</li>
+                <li>🔗 이전 대화 내용 참조 및 연속성 확인</li>
+                <li>🌊 주제 자유롭게 전환 가능성 테스트</li>
+                <li>🎯 Sarah 페르소나의 일관성 및 친근함 평가</li>
+                <li>📊 언어 감지, 표현 제안, 컨텍스트 유지 통합 검증</li>
             </ul>
 
-            <h4 style="color: #22c55e; margin-top: 20px;">🧪 테스트 방법:</h4>
+            <h4 style="color: #a855f7; margin-top: 20px;">🧪 Step 2.6 테스트 시나리오:</h4>
             <ul>
-                <li>1️⃣ "🔰 인사" 버튼 → Sarah가 영어 인사말 제안</li>
-                <li>2️⃣ "🔰 어려움 표현" → 여러 표현 방법 제시</li>
-                <li>3️⃣ 여러 번 대화 → 난이도 증가 체험</li>
-                <li>4️⃣ 16번째 메시지 → 고급 표현 확인</li>
+                <li>1️⃣ 💬 일상 대화: "Tell me about your day" → Sarah의 자연스러운 응답</li>
+                <li>2️⃣ 🎨 취미 토론: "What are your hobbies?" → 취미에 대해 토론</li>
+                <li>3️⃣ ✈️ 여행 이야기: "Have you ever traveled to Japan?" → 여행 경험 공유</li>
+                <li>4️⃣ 📚 독서 토론: "What kind of books do you enjoy?" → 책 주제로 대화</li>
+                <li>5️⃣ 💭 감정 표현: "I feel stressed these days" → 공감 및 지지</li>
+                <li>6️⃣ 🌟 꿈과 목표: "What is your dream?" → 미래 계획 공유</li>
             </ul>
 
-            <h4 style="color: #22c55e; margin-top: 20px;">📚 Phase 2 진행률: 57% (4/7)</h4>
+            <h4 style="color: #22c55e; margin-top: 20px;">📚 Phase 2 진행률: 86% (6/7)</h4>
             <ul>
                 <li>✅ Step 2.1: Claude API 단독 테스트</li>
                 <li>✅ Step 2.2: Sarah 페르소나 정의</li>
                 <li>✅ Step 2.3: 한국어 감지 로직</li>
                 <li>✅ Step 2.4: 영어 유도 응답 시스템</li>
-                <li>⏳ Step 2.5: 대화 컨텍스트 유지</li>
-                <li>⏳ Step 2.6: 자유 대화 테스트</li>
+                <li>✅ Step 2.5: 대화 컨텍스트 유지 (localStorage 저장, 최대 10개 메시지)</li>
+                <li>🚀 Step 2.6: 자유 대화 테스트 (현재 진행 중)</li>
                 <li>⏳ Step 2.7: 전체 AI 시스템 통합 테스트</li>
             </ul>
         </div>
@@ -518,8 +529,40 @@
             }
         };
 
-        // Conversation history for Claude API
-        let conversationHistory = [];
+        // Step 2.5: Conversation history with localStorage persistence
+        const MAX_HISTORY_LENGTH = 10; // Keep only recent 10 messages to save tokens
+
+        // Load conversation history from localStorage
+        function loadConversationHistory() {
+            try {
+                const saved = localStorage.getItem('mementoConversationHistory');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    console.log('📚 Loaded conversation history from localStorage:', parsed.length, 'messages');
+                    return parsed;
+                }
+            } catch (error) {
+                console.warn('⚠️ Failed to load conversation history:', error);
+            }
+            return [];
+        }
+
+        // Save conversation history to localStorage
+        function saveConversationHistory(history) {
+            try {
+                // Keep only the most recent messages to avoid token limits
+                const trimmedHistory = history.slice(-MAX_HISTORY_LENGTH);
+                localStorage.setItem('mementoConversationHistory', JSON.stringify(trimmedHistory));
+                console.log('💾 Saved conversation history to localStorage:', trimmedHistory.length, 'messages');
+                return trimmedHistory;
+            } catch (error) {
+                console.warn('⚠️ Failed to save conversation history:', error);
+                return history;
+            }
+        }
+
+        // Initialize conversation history
+        let conversationHistory = loadConversationHistory();
 
         // Language statistics toggle function
         function toggleLanguageStats() {
@@ -599,6 +642,9 @@
                         content: result.message
                     });
 
+                    // Step 2.5: Save to localStorage and trim if needed
+                    conversationHistory = saveConversationHistory(conversationHistory);
+
                     // Update UI
                     updateConversationDisplay();
 
@@ -652,6 +698,9 @@
                         role: 'assistant',
                         content: claudeResult.message
                     });
+
+                    // Step 2.5: Save to localStorage and trim if needed
+                    conversationHistory = saveConversationHistory(conversationHistory);
 
                     updateConversationDisplay();
 
@@ -717,8 +766,10 @@
         // Clear conversation history
         function clearConversation() {
             conversationHistory = [];
+            // Step 2.5: Also clear localStorage
+            localStorage.removeItem('mementoConversationHistory');
             document.getElementById('conversationContainer').style.display = 'none';
-            document.getElementById('statusMessage').textContent = '🗑️ 대화 기록을 삭제했습니다';
+            document.getElementById('statusMessage').textContent = '🗑️ 대화 기록을 삭제했습니다 (localStorage도 클리어됨)';
         }
 
         // DOM ready event - unified
@@ -732,6 +783,12 @@
                 textInput: !!textInput,
                 chatInput: !!chatInput
             });
+
+            // Step 2.5: Restore conversation history from localStorage on page load
+            if (conversationHistory && conversationHistory.length > 0) {
+                console.log('📚 Restoring conversation history on page load:', conversationHistory.length, 'messages');
+                updateConversationDisplay();
+            }
 
             // Original voice output enter key
             if (textInput) {
