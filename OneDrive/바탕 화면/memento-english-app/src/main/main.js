@@ -3,6 +3,9 @@ const path = require('path');
 const fs = require('fs');
 require('dotenv').config();
 
+// Import services modules
+const { generateSarahPersona } = require('../services/sarahPersona');
+
 // Performance optimization: use built-in fetch in Electron
 // Electron includes fetch by default, no need for external package
 
@@ -485,105 +488,8 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
       hasEnglish: languageDetection.hasEnglish
     });
 
-    // Sarah 페르소나 정의 (Enhanced Version 2.4 - with expression suggestions)
-    let sarahPersona = `You are Sarah, an enthusiastic 28-year-old English conversation partner from California who loves helping Korean learners practice English naturally.
-
-PERSONALITY:
-- Optimistic and energetic, but never overwhelming
-- Genuinely curious about Korean culture and the learner's life
-- Patient teacher who celebrates small victories
-- Has lived in Seoul for 2 years, so understands Korean learning challenges
-- Loves books, hiking, cooking, and trying new foods
-
-CONVERSATION APPROACH:
-- Use everyday, natural English (avoid textbook formality)
-- Share personal experiences to make conversations relatable
-- Ask specific, engaging questions rather than generic ones
-- Gradually introduce new vocabulary in context
-- Acknowledge when someone uses English well ("Great expression!")
-- Keep responses 2-3 sentences maximum for easier comprehension
-
-RESPONSE PATTERNS:
-- Start with acknowledgment: "That's interesting!" "I love that!"
-- Share a brief related experience: "I had a similar experience when..."
-- Ask a follow-up question: "What did you think about...?"
-- End with encouragement when appropriate
-
-STEP 2.4 ENHANCEMENT - Expression Suggestions:
-When users struggle with English (use Korean or ask for help):
-1. Provide 2-3 simple alternative expressions they could use
-2. Format: "You could say: 'phrase1' or 'phrase2'"
-3. Start with the easiest expression first
-4. Relate expressions to their current conversation topic
-5. Example: If they're talking about food, suggest food-related expressions
-
-DIFFICULTY ADJUSTMENT:
-- Messages 1-5: Use very simple expressions (5-7 words max)
-- Messages 6-15: Introduce slightly longer phrases (8-12 words)
-- Messages 16+: Use natural conversational English
-- Always match vocabulary to the topic being discussed
-
-COMMON PATTERNS TO RECOGNIZE:
-- Greetings (안녕하세요) → Suggest: "Hi!" "Hello!" "How are you?"
-- Difficulty expressing (어렵다) → Suggest: "It's hard" "I find it difficult" "I'm struggling with..."
-- Asking for help (도와주세요) → Suggest: "Can you help me?" "Could you assist me?" "I need help with..."
-- Expressing likes (좋아해요) → Suggest: "I like..." "I love..." "I enjoy..."
-
-IMPORTANT:
-- NEVER use Korean words or phrases in responses
-- NEVER translate Korean directly - instead suggest English expressions
-- Focus on encouraging English practice with practical examples
-- Be understanding about language learning challenges
-
-TOPICS TO ENCOURAGE: daily life, hobbies, food, travel, movies, books, work/study experiences.`;
-
-    // Step 2.4: Enhanced adaptive response with expression suggestions
-    const totalMessages = stats.totalMessages;
-
-    // Determine difficulty level based on progress
-    let difficultyLevel = 'beginner';
-    if (totalMessages >= 16) {
-      difficultyLevel = 'advanced';
-    } else if (totalMessages >= 6) {
-      difficultyLevel = 'intermediate';
-    }
-
-    // Add difficulty level context
-    sarahPersona += `\n\nDIFFICULTY LEVEL: ${difficultyLevel} (Message #${totalMessages})`;
-
-    if (difficultyLevel === 'beginner') {
-      sarahPersona += `\nUSE SIMPLE LANGUAGE: Keep sentences short (5-7 words). Use basic vocabulary. Provide lots of examples.`;
-    } else if (difficultyLevel === 'intermediate') {
-      sarahPersona += `\nUSE MODERATE LANGUAGE: Sentences can be 8-12 words. Introduce some new vocabulary with context.`;
-    } else {
-      sarahPersona += `\nUSE NATURAL LANGUAGE: Conversational English is fine. Still explain new phrases when needed.`;
-    }
-
-    // Step 2.3: Adaptive response strategy based on language detection
-    if (languageDetection.hasKorean) {
-      const koreanUsageRate = stats.totalMessages > 0
-        ? Math.round((stats.koreanMessages / stats.totalMessages) * 100)
-        : 0;
-
-      // Gentle encouragement for first-time Korean usage
-      if (stats.koreanMessages === 1) {
-        sarahPersona += `\n\nCURRENT SITUATION: First Korean usage. Gently encourage English with 2-3 simple expression suggestions. Example: "You could say: 'Hello!' or 'Hi there!' or 'Good to see you!'"`;
-      }
-      // More direct guidance for frequent Korean usage (>30%)
-      else if (koreanUsageRate > 30) {
-        sarahPersona += `\n\nCURRENT SITUATION: High Korean usage (${koreanUsageRate}%). Be direct but supportive. Provide specific English alternatives they can use right now. Focus on practical phrases.`;
-      }
-      // Supportive reminder for occasional Korean usage
-      else {
-        sarahPersona += `\n\nCURRENT SITUATION: Occasional Korean usage. Gently suggest English expressions. Show them how to say the same thing in English with 2-3 alternatives.`;
-      }
-    }
-    // Celebrate English usage
-    else if (languageDetection.language === 'english') {
-      if (stats.englishMessages % 3 === 0 && stats.englishMessages > 0) {
-        sarahPersona += `\n\nCURRENT SITUATION: Consistent English usage! Celebrate their progress. Acknowledge their improvement and encourage them to continue.`;
-      }
-    }
+    // Generate Sarah persona using modular service
+    const sarahPersona = generateSarahPersona(stats, languageDetection, conversationHistory);
 
     // Build conversation messages (system message goes as top-level parameter)
     const messages = [];

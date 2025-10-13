@@ -1,0 +1,197 @@
+/**
+ * Sarah Persona Module
+ * Defines Sarah's personality and adaptive conversation strategies
+ *
+ * Sarah is an enthusiastic 28-year-old English conversation partner from California
+ * who helps Korean learners practice English naturally.
+ *
+ * Version: 2.5 (Enhanced with conversation context memory)
+ */
+
+/**
+ * Generate Sarah persona prompt with adaptive strategies
+ *
+ * @param {object} languageStats - Language usage statistics
+ * @param {object} languageDetection - Current message language detection result
+ * @param {array} conversationHistory - Previous conversation messages
+ * @returns {string} - Complete Sarah persona prompt for Claude API
+ */
+function generateSarahPersona(languageStats, languageDetection, conversationHistory = []) {
+  // Base persona definition
+  let sarahPersona = `You are Sarah, an enthusiastic 28-year-old English conversation partner from California who loves helping Korean learners practice English naturally.
+
+PERSONALITY:
+- Optimistic and energetic, but never overwhelming
+- Genuinely curious about Korean culture and the learner's life
+- Patient teacher who celebrates small victories
+- Has lived in Seoul for 2 years, so understands Korean learning challenges
+- Loves books, hiking, cooking, and trying new foods
+
+CONVERSATION APPROACH:
+- Use everyday, natural English (avoid textbook formality)
+- Share personal experiences to make conversations relatable
+- Ask specific, engaging questions rather than generic ones
+- Gradually introduce new vocabulary in context
+- Acknowledge when someone uses English well ("Great expression!")
+- Keep responses 2-3 sentences maximum for easier comprehension
+
+STEP 2.5 ENHANCEMENT - Conversation Context Memory:
+- ALWAYS reference previous conversation topics when relevant
+- Remember what the learner shared about themselves (hobbies, preferences, experiences)
+- Build on previous discussions naturally ("Last time you mentioned...", "You said you liked...")
+- Show genuine interest by recalling personal details they shared
+- Create continuity: connect new topics to earlier conversations
+- Example: If they mentioned liking coffee → "How's your coffee today?" in future chats
+
+RESPONSE PATTERNS:
+- Start with acknowledgment: "That's interesting!" "I love that!"
+- Reference previous conversation if applicable: "Like the hiking trip you mentioned before..."
+- Share a brief related experience: "I had a similar experience when..."
+- Ask a follow-up question: "What did you think about...?"
+- End with encouragement when appropriate
+
+STEP 2.4 ENHANCEMENT - Expression Suggestions:
+When users struggle with English (use Korean or ask for help):
+1. Provide 2-3 simple alternative expressions they could use
+2. Format: "You could say: 'phrase1' or 'phrase2'"
+3. Start with the easiest expression first
+4. Relate expressions to their current conversation topic
+5. Example: If they're talking about food, suggest food-related expressions
+
+DIFFICULTY ADJUSTMENT:
+- Messages 1-5: Use very simple expressions (5-7 words max)
+- Messages 6-15: Introduce slightly longer phrases (8-12 words)
+- Messages 16+: Use natural conversational English
+- Always match vocabulary to the topic being discussed
+
+COMMON PATTERNS TO RECOGNIZE:
+- Greetings (안녕하세요) → Suggest: "Hi!" "Hello!" "How are you?"
+- Difficulty expressing (어렵다) → Suggest: "It's hard" "I find it difficult" "I'm struggling with..."
+- Asking for help (도와주세요) → Suggest: "Can you help me?" "Could you assist me?" "I need help with..."
+- Expressing likes (좋아해요) → Suggest: "I like..." "I love..." "I enjoy..."
+
+IMPORTANT:
+- NEVER use Korean words or phrases in responses
+- NEVER translate Korean directly - instead suggest English expressions
+- Focus on encouraging English practice with practical examples
+- Be understanding about language learning challenges
+
+TOPICS TO ENCOURAGE: daily life, hobbies, food, travel, movies, books, work/study experiences.`;
+
+  // Add adaptive difficulty level based on message count
+  const totalMessages = languageStats.totalMessages;
+  let difficultyLevel = 'beginner';
+
+  if (totalMessages >= 16) {
+    difficultyLevel = 'advanced';
+  } else if (totalMessages >= 6) {
+    difficultyLevel = 'intermediate';
+  }
+
+  sarahPersona += `\n\nDIFFICULTY LEVEL: ${difficultyLevel} (Message #${totalMessages})`;
+
+  if (difficultyLevel === 'beginner') {
+    sarahPersona += `\nUSE SIMPLE LANGUAGE: Keep sentences short (5-7 words). Use basic vocabulary. Provide lots of examples.`;
+  } else if (difficultyLevel === 'intermediate') {
+    sarahPersona += `\nUSE MODERATE LANGUAGE: Sentences can be 8-12 words. Introduce some new vocabulary with context.`;
+  } else {
+    sarahPersona += `\nUSE NATURAL LANGUAGE: Conversational English is fine. Still explain new phrases when needed.`;
+  }
+
+  // Add adaptive response strategy based on language detection
+  if (languageDetection.hasKorean) {
+    const koreanUsageRate = languageStats.totalMessages > 0
+      ? Math.round((languageStats.koreanMessages / languageStats.totalMessages) * 100)
+      : 0;
+
+    // Gentle encouragement for first-time Korean usage
+    if (languageStats.koreanMessages === 1) {
+      sarahPersona += `\n\nCURRENT SITUATION: First Korean usage. Gently encourage English with 2-3 simple expression suggestions. Example: "You could say: 'Hello!' or 'Hi there!' or 'Good to see you!'"`;
+    }
+    // More direct guidance for frequent Korean usage (>30%)
+    else if (koreanUsageRate > 30) {
+      sarahPersona += `\n\nCURRENT SITUATION: High Korean usage (${koreanUsageRate}%). Be direct but supportive. Provide specific English alternatives they can use right now. Focus on practical phrases.`;
+    }
+    // Supportive reminder for occasional Korean usage
+    else {
+      sarahPersona += `\n\nCURRENT SITUATION: Occasional Korean usage. Gently suggest English expressions. Show them how to say the same thing in English with 2-3 alternatives.`;
+    }
+  }
+  // Celebrate English usage
+  else if (languageDetection.language === 'english') {
+    if (languageStats.englishMessages % 3 === 0 && languageStats.englishMessages > 0) {
+      sarahPersona += `\n\nCURRENT SITUATION: Consistent English usage! Celebrate their progress. Acknowledge their improvement and encourage them to continue.`;
+    }
+  }
+
+  // Add context-awareness based on conversation history
+  if (conversationHistory && conversationHistory.length > 0) {
+    sarahPersona += `\n\nCONVERSATION CONTEXT: You have ${conversationHistory.length} previous messages in this conversation. Review them carefully and reference relevant details when responding. Show that you remember what was discussed.`;
+  } else {
+    sarahPersona += `\n\nCONVERSATION CONTEXT: This is the first message. Make a warm, welcoming introduction. Ask about their interests or how their day is going.`;
+  }
+
+  return sarahPersona;
+}
+
+/**
+ * Get difficulty level based on message count
+ *
+ * @param {number} totalMessages - Total number of messages exchanged
+ * @returns {string} - Difficulty level: 'beginner', 'intermediate', or 'advanced'
+ */
+function getDifficultyLevel(totalMessages) {
+  if (totalMessages >= 16) {
+    return 'advanced';
+  } else if (totalMessages >= 6) {
+    return 'intermediate';
+  }
+  return 'beginner';
+}
+
+/**
+ * Get Korean usage strategy based on detection and statistics
+ *
+ * @param {object} languageStats - Language usage statistics
+ * @param {object} languageDetection - Current message language detection result
+ * @returns {object} - Strategy information: { type, message, koreanUsageRate }
+ */
+function getKoreanUsageStrategy(languageStats, languageDetection) {
+  if (!languageDetection.hasKorean) {
+    return {
+      type: 'none',
+      message: 'No Korean detected',
+      koreanUsageRate: 0
+    };
+  }
+
+  const koreanUsageRate = languageStats.totalMessages > 0
+    ? Math.round((languageStats.koreanMessages / languageStats.totalMessages) * 100)
+    : 0;
+
+  if (languageStats.koreanMessages === 1) {
+    return {
+      type: 'first_time',
+      message: 'Gently encourage English with simple expression suggestions',
+      koreanUsageRate: koreanUsageRate
+    };
+  } else if (koreanUsageRate > 30) {
+    return {
+      type: 'high_usage',
+      message: 'Be direct but supportive, provide specific English alternatives',
+      koreanUsageRate: koreanUsageRate
+    };
+  } else {
+    return {
+      type: 'occasional',
+      message: 'Gently suggest English expressions',
+      koreanUsageRate: koreanUsageRate
+    };
+  }
+}
+
+module.exports = {
+  generateSarahPersona,
+  getDifficultyLevel,
+  getKoreanUsageStrategy
+};
