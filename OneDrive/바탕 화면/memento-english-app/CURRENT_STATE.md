@@ -243,36 +243,129 @@ memento-english-app/
 ```
 **패키지 수**: 94개 설치완료
 
-## 💡 다음 작업자를 위한 메모
+## 💡 다음 작업자를 위한 메모 (2025-10-13 업데이트)
 
-### 🎉 Step 1.1 완료! ✅
-모든 기본 설정이 완료되었습니다.
+### 🎉 오늘(2025-10-13) 완료한 작업 ✅
 
-### 📋 Step 1.2 시작하기
-**다음 Claude Code 세션에서 해야 할 일**:
+**Phase 2 완료 후 코드 리팩토링 작업 완료**:
+- ✅ 7단계 리팩토링 모두 완료
+- ✅ 6개의 모듈로 코드 분리
+- ✅ 7개의 Git 커밋 생성 (안전한 체크포인트)
+- ✅ main.js: 530줄 (93줄 감소)
+- ✅ index.html: 311줄 (506줄 감소)
+- ✅ 새로운 services/ 폴더: 501줄의 재사용 가능한 모듈
+- ✅ 모든 기능 테스트 완료 (정상 작동)
+- ✅ 문서 업데이트 완료
 
-1. **첫 메시지로 상황 파악**:
+**현재 시스템 상태**:
+- Phase 1 (ElevenLabs 음성): ✅ 완료
+- Phase 2 (Claude AI 대화): ✅ 완료
+- 코드 리팩토링: ✅ 완료
+- Phase 3 (데이터베이스): ⏳ **다음 작업**
+
+### 📋 내일(다음 세션) 시작하기
+
+**1. 첫 메시지로 상황 파악**:
+```
+안녕하세요 Claude! Memento English 프로젝트를 이어서 진행합니다.
+
+프로젝트 경로: C:\Users\sintt\OneDrive\바탕 화면\memento-english-app
+
+CURRENT_STATE.md 파일을 읽고 상황을 파악해주세요.
+
+현재 Phase 2 완료 + 리팩토링 완료 상태입니다.
+다음은 Phase 3 (데이터베이스 & 학습 패턴 분석)을 시작해야 합니다.
+```
+
+**2. Phase 3 작업 계획**:
+
+Phase 3는 데이터베이스와 학습 패턴 분석 시스템 구현입니다.
+
+**Phase 3-1: SQLite 데이터베이스 설정**
+- [ ] sqlite3 패키지 설치
+- [ ] 데이터베이스 스키마 설계
+  - users 테이블 (사용자 정보)
+  - conversations 테이블 (대화 기록)
+  - learning_stats 테이블 (학습 통계)
+- [ ] 데이터베이스 초기화 코드 작성
+- [ ] Git 커밋
+
+**Phase 3-2: 대화 기록 저장 시스템**
+- [ ] localStorage → SQLite 마이그레이션
+- [ ] 대화 저장 함수 구현
+- [ ] 대화 불러오기 함수 구현
+- [ ] 테스트 (저장/불러오기)
+- [ ] Git 커밋
+
+**Phase 3-3: 학습 패턴 분석**
+- [ ] 영어/한국어 사용 빈도 분석
+- [ ] 학습 진도 추적
+- [ ] 통계 대시보드 UI
+- [ ] Git 커밋
+
+**Phase 3-4: 통합 테스트**
+- [ ] 전체 기능 테스트
+- [ ] 성능 검증
+- [ ] 문서 업데이트
+- [ ] 최종 Git 커밋
+
+**3. 중요 정보**:
+
+**현재 Git 커밋 히스토리** (7개):
+```
+da870d6 - Phase 7: 최종 문서화 및 완료
+e9c7fce - Phase 6: Renderer JavaScript 분리
+0579d9e - Phase 5: 환경 변수 통합
+5a7371a - Phase 4: 언어 감지 모듈화
+76b4c4e - Phase 3: Sarah 페르소나 모듈화
+c2fa3d2 - Phase 2: 환경 설정 모듈화
+6c9f3bf - Phase 1: Git 설정 및 보안
+```
+
+**현재 파일 구조**:
+```
+src/
+├── main/
+│   └── main.js (530줄)
+├── renderer/
+│   ├── index.html (311줄)
+│   └── renderer-app.js (514줄)
+└── services/
+    ├── config.js (157줄)
+    ├── sarahPersona.js (197줄)
+    └── languageDetection.js (147줄)
+```
+
+**앱 실행 방법**:
+```bash
+cd "C:\Users\sintt\OneDrive\바탕 화면\memento-english-app"
+npm start
+```
+
+**4. 작업 원칙**:
+- ✅ 한 번에 하나씩만 진행
+- ✅ 각 단계마다 테스트
+- ✅ Git 커밋으로 체크포인트 생성
+- ✅ 문서 실시간 업데이트
+- ✅ 천천히, 완벽하게
+
+### 🔥 중요: Phase 3 시작 전 확인사항
+
+1. **앱이 정상 작동하는지 확인**:
+   ```bash
+   npm start
    ```
-   안녕하세요 Claude! Memento 프로젝트를 이어서 진행합니다.
 
-   프로젝트 경로: C:\Users\sintt\OneDrive\바탕 화면\memento-english-app
+2. **모든 기능이 작동하는지 테스트**:
+   - ElevenLabs 음성 출력 ✅
+   - Claude AI 대화 ✅
+   - 언어 감지 ✅
+   - localStorage 저장 ✅
 
-   다음 3개 파일을 읽고 상황을 파악해주세요:
-   1. PROJECT_MASTER.md
-   2. WORK_TRACKER.md
-   3. CURRENT_STATE.md
-
-   현재 Step 1.1 완료, Step 1.2 (ElevenLabs API 테스트) 시작해야 합니다.
+3. **Git 상태 확인**:
+   ```bash
+   git log --oneline -7
+   git status
    ```
 
-2. **Step 1.2 작업 순서**:
-   - ElevenLabs 계정 생성 및 API 키 발급
-   - .env 파일에 실제 API 키 입력
-   - main.js에 실제 API 호출 함수 구현
-   - "Hi" 음성 출력 테스트 수행
-   - 응답 시간 측정 (1초 이내 목표)
-
-3. **중요 원칙**:
-   - 한 번에 하나씩만 진행
-   - 모든 변경사항 실시간 기록
-   - 테스트 통과 후 다음 단계
+모든 것이 정상이면 Phase 3를 시작하세요! 🚀
