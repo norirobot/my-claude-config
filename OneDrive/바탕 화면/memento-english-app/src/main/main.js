@@ -4,6 +4,7 @@ const fs = require('fs');
 require('dotenv').config();
 
 // Import services modules
+const { config } = require('../services/config');
 const { generateSarahPersona } = require('../services/sarahPersona');
 const { detectLanguage, updateLanguageStats } = require('../services/languageDetection');
 
@@ -15,7 +16,6 @@ let mainWindow;
 
 // Performance optimization: Audio cache for repeated texts
 const audioCache = new Map();
-const MAX_CACHE_SIZE = 50;
 
 // Performance optimization: Connection pool for reuse
 let apiHeaders = null;
@@ -149,7 +149,7 @@ ipcMain.handle('text-to-speech', async (event, text) => {
         } catch (cleanupError) {
           console.warn('⚠️ Failed to cleanup temp file:', cleanupError.message);
         }
-      }, 8000);
+      }, config.performance.audioCleanupDelay);
 
       // Update performance stats for cache hit
       updatePerformanceStats(responseTime, true);
@@ -163,8 +163,8 @@ ipcMain.handle('text-to-speech', async (event, text) => {
       };
     }
 
-    const apiKey = process.env.ELEVENLABS_API_KEY;
-    const voiceId = process.env.VOICE_ID || 'pNInz6obpgDQGcFmaJgB';
+    const apiKey = config.apis.elevenlabs.apiKey;
+    const voiceId = config.apis.elevenlabs.voiceId;
 
     if (!apiKey || apiKey === 'your_elevenlabs_api_key_here') {
       throw new Error('ElevenLabs API 키가 설정되지 않았습니다. .env 파일을 확인해주세요');
@@ -181,21 +181,21 @@ ipcMain.handle('text-to-speech', async (event, text) => {
       };
     }
 
-    // Timeout for API request (10 seconds)
+    // Timeout for API request
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const timeoutId = setTimeout(() => controller.abort(), config.performance.elevenlabsTimeout);
 
     const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
       method: 'POST',
       headers: apiHeaders,
       body: JSON.stringify({
         text: cleanText,
-        model_id: 'eleven_monolingual_v1',
+        model_id: config.apis.elevenlabs.model,
         voice_settings: {
-          stability: parseFloat(process.env.VOICE_STABILITY) || 0.5,
-          similarity_boost: parseFloat(process.env.VOICE_SIMILARITY_BOOST) || 0.5,
-          style: 0.0,
-          use_speaker_boost: true
+          stability: config.voice.stability,
+          similarity_boost: config.voice.similarityBoost,
+          style: config.voice.style,
+          use_speaker_boost: config.voice.useSpeakerBoost
         },
         pronunciation_dictionary_locators: [],
         seed: null,
@@ -242,7 +242,7 @@ ipcMain.handle('text-to-speech', async (event, text) => {
     const audioBufferCopy = Buffer.from(audioBuffer);
 
     // Manage cache size
-    if (audioCache.size >= MAX_CACHE_SIZE) {
+    if (audioCache.size >= config.performance.maxCacheSize) {
       const firstKey = audioCache.keys().next().value;
       audioCache.delete(firstKey);
       console.log('🗑️ Cache cleaned: removed oldest entry');
@@ -253,7 +253,7 @@ ipcMain.handle('text-to-speech', async (event, text) => {
       size: audioBuffer.byteLength,
       timestamp: Date.now()
     });
-    console.log(`💾 Audio cached for: "${cleanText}" (Cache size: ${audioCache.size}/${MAX_CACHE_SIZE})`);
+    console.log(`💾 Audio cached for: "${cleanText}" (Cache size: ${audioCache.size}/${config.performance.maxCacheSize})`);
 
     // Create temp directory if it doesn't exist
     const tempDir = path.join(__dirname, '../../temp');
@@ -289,7 +289,7 @@ ipcMain.handle('text-to-speech', async (event, text) => {
       } catch (cleanupError) {
         console.warn('⚠️ Failed to cleanup temp file:', cleanupError.message);
       }
-    }, 8000);
+    }, config.performance.audioCleanupDelay);
 
     // Update performance stats for API call
     updatePerformanceStats(responseTime, false);
@@ -360,9 +360,9 @@ ipcMain.handle('get-performance-stats', async (event) => {
 
 function getPerformanceGrade(avgTime) {
   if (avgTime === 0) return 'N/A';
-  if (avgTime < 500) return 'Excellent';
-  if (avgTime < 800) return 'Good';
-  if (avgTime < 1000) return 'Fair';
+  if (avgTime < config.performance.excellentThreshold) return 'Excellent';
+  if (avgTime < config.performance.goodThreshold) return 'Good';
+  if (avgTime < config.performance.fairThreshold) return 'Fair';
   return 'Poor';
 }
 
@@ -372,11 +372,11 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
 
   try {
     console.log('🤖 Starting Claude API call...');
-    console.log('🔑 API Key exists:', !!process.env.CLAUDE_API_KEY);
+    console.log('🔑 API Key exists:', !!config.apis.claude.apiKey);
     console.log('💬 User message:', userMessage);
     console.log('📋 Conversation history length:', conversationHistory.length);
 
-    if (!process.env.CLAUDE_API_KEY) {
+    if (!config.apis.claude.apiKey) {
       throw new Error('Claude API 키가 설정되지 않았습니다');
     }
 
@@ -416,9 +416,9 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
     });
 
     const requestBody = {
-      model: process.env.AI_MODEL || 'claude-3-5-sonnet-20241022',
-      max_tokens: parseInt(process.env.MAX_TOKENS) || 150, // Reduced for faster responses
-      temperature: 0.7,
+      model: config.apis.claude.model,
+      max_tokens: config.apis.claude.maxTokens,
+      temperature: config.apis.claude.temperature,
       system: sarahPersona,
       messages: messages
     };
@@ -431,13 +431,13 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
       controller.abort();
-    }, 15000); // 15 second timeout
+    }, config.performance.claudeTimeout);
 
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.CLAUDE_API_KEY,
+        'x-api-key': config.apis.claude.apiKey,
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify(requestBody),

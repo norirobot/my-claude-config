@@ -17,13 +17,13 @@ const config = {
     elevenlabs: {
       apiKey: process.env.ELEVENLABS_API_KEY || '',
       voiceId: process.env.VOICE_ID || 'pNInz6obpgDQGcFmaJgB',
-      model: 'eleven_monolingual_v1'
+      model: process.env.VOICE_MODEL || 'eleven_monolingual_v1'
     },
     claude: {
       apiKey: process.env.CLAUDE_API_KEY || '',
       model: process.env.AI_MODEL || 'claude-3-5-sonnet-20241022',
       maxTokens: parseInt(process.env.MAX_TOKENS) || 150,
-      temperature: 0.7
+      temperature: parseFloat(process.env.TEMPERATURE) || 0.7
     }
   },
 
@@ -38,15 +38,20 @@ const config = {
   // ==================== Performance Settings ====================
   performance: {
     // Audio cache settings
-    maxCacheSize: 50,
-    audioCleanupDelay: 8000, // milliseconds
+    maxCacheSize: parseInt(process.env.MAX_CACHE_SIZE) || 50,
+    audioCleanupDelay: parseInt(process.env.AUDIO_CLEANUP_DELAY) || 8000, // milliseconds
 
     // API timeout settings
-    elevenlabsTimeout: 10000, // 10 seconds
-    claudeTimeout: 15000, // 15 seconds
+    elevenlabsTimeout: parseInt(process.env.ELEVENLABS_TIMEOUT) || 10000, // 10 seconds
+    claudeTimeout: parseInt(process.env.CLAUDE_TIMEOUT) || 15000, // 15 seconds
 
     // Performance monitoring
-    statsReportInterval: 5 // Report stats every N requests
+    statsReportInterval: parseInt(process.env.STATS_REPORT_INTERVAL) || 5, // Report stats every N requests
+
+    // Performance grade thresholds
+    excellentThreshold: parseInt(process.env.PERFORMANCE_EXCELLENT_THRESHOLD) || 500,
+    goodThreshold: parseInt(process.env.PERFORMANCE_GOOD_THRESHOLD) || 800,
+    fairThreshold: parseInt(process.env.PERFORMANCE_FAIR_THRESHOLD) || 1000
   },
 
   // ==================== Conversation Settings ====================
