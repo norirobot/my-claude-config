@@ -142,8 +142,9 @@ function updateVoiceInputButton(listening) {
 
 async function testVoiceInput() {
     if (!recognition) {
-        if (!initializeSpeechRecognition()) {
-            document.getElementById('statusMessage').textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않습니다';
+        const initialized = await initializeSpeechRecognition();
+        if (!initialized) {
+            document.getElementById('statusMessage').textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않거나 마이크 권한이 거부되었습니다';
             return;
         }
     }
@@ -474,8 +475,9 @@ async function startVoiceConversation() {
     const statusMessage = document.getElementById('statusMessage');
 
     if (!recognition) {
-        if (!initializeSpeechRecognition()) {
-            statusMessage.textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않습니다';
+        const initialized = await initializeSpeechRecognition();
+        if (!initialized) {
+            statusMessage.textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않거나 마이크 권한이 거부되었습니다';
             return;
         }
     }
