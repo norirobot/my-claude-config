@@ -8,6 +8,7 @@ const { config } = require('../services/config');
 const { generateSarahPersona } = require('../services/sarahPersona');
 const { detectLanguage, updateLanguageStats } = require('../services/languageDetection');
 const DatabaseService = require('../services/database');
+const LearningAnalytics = require('../services/learningAnalytics');
 
 // Performance optimization: use built-in fetch in Electron
 // Electron includes fetch by default, no need for external package
@@ -19,6 +20,9 @@ let mainWindow;
 let db = null;
 let currentUser = null;
 let currentSessionId = null;
+
+// Learning Analytics instance (Phase 3.3)
+let analytics = null;
 
 // Performance optimization: Audio cache for repeated texts
 const audioCache = new Map();
@@ -106,6 +110,10 @@ async function initializeDatabase() {
     currentSessionId = `session_${Date.now()}`;
     await db.startSession(currentUser.id, currentSessionId);
     console.log('✅ Session started:', currentSessionId);
+
+    // Phase 3.3: Initialize Learning Analytics
+    analytics = new LearningAnalytics(db);
+    console.log('✅ Learning Analytics initialized');
   } catch (error) {
     console.error('❌ Database initialization failed:', error);
   }
@@ -586,3 +594,228 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
     };
   }
 }
+
+// ========================================
+// Phase 3.3: Learning Analytics IPC Handlers
+// ========================================
+
+// Get full dashboard summary
+ipcMain.handle('get-learning-dashboard', async (event, days = 30) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    console.log(`📊 Fetching dashboard summary for last ${days} days...`);
+    const dashboard = await analytics.getDashboardSummary(currentUser.id, days);
+
+    return {
+      success: true,
+      data: dashboard
+    };
+  } catch (error) {
+    console.error('❌ Failed to get dashboard:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get overview statistics
+ipcMain.handle('get-learning-overview', async (event, days = 30) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const overview = await analytics.getOverviewStats(currentUser.id, days);
+
+    return {
+      success: true,
+      data: overview
+    };
+  } catch (error) {
+    console.error('❌ Failed to get overview:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get learning trends (daily breakdown)
+ipcMain.handle('get-learning-trends', async (event, days = 30) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const trends = await analytics.getLearningTrends(currentUser.id, days);
+
+    return {
+      success: true,
+      data: trends
+    };
+  } catch (error) {
+    console.error('❌ Failed to get trends:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get weekly comparison
+ipcMain.handle('get-weekly-comparison', async (event) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const comparison = await analytics.getWeeklyComparison(currentUser.id);
+
+    return {
+      success: true,
+      data: comparison
+    };
+  } catch (error) {
+    console.error('❌ Failed to get weekly comparison:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get hourly activity pattern
+ipcMain.handle('get-hourly-pattern', async (event, days = 30) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const pattern = await analytics.getHourlyPattern(currentUser.id, days);
+
+    return {
+      success: true,
+      data: pattern
+    };
+  } catch (error) {
+    console.error('❌ Failed to get hourly pattern:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get weekday activity pattern
+ipcMain.handle('get-weekday-pattern', async (event, days = 30) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const pattern = await analytics.getWeekdayPattern(currentUser.id, days);
+
+    return {
+      success: true,
+      data: pattern
+    };
+  } catch (error) {
+    console.error('❌ Failed to get weekday pattern:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get progress analysis (3 periods)
+ipcMain.handle('get-progress-analysis', async (event) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const progress = await analytics.getProgressAnalysis(currentUser.id);
+
+    return {
+      success: true,
+      data: progress
+    };
+  } catch (error) {
+    console.error('❌ Failed to get progress analysis:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get goal progress for today
+ipcMain.handle('get-goal-progress', async (event, dailyGoal = 20) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const goalProgress = await analytics.getGoalProgress(currentUser.id, dailyGoal);
+
+    return {
+      success: true,
+      data: goalProgress
+    };
+  } catch (error) {
+    console.error('❌ Failed to get goal progress:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get best records (personal bests)
+ipcMain.handle('get-best-records', async (event) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const records = await analytics.getBestRecords(currentUser.id);
+
+    return {
+      success: true,
+      data: records
+    };
+  } catch (error) {
+    console.error('❌ Failed to get best records:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
+
+// Get recent activity
+ipcMain.handle('get-recent-activity', async (event, days = 7) => {
+  try {
+    if (!analytics || !currentUser) {
+      throw new Error('Analytics not initialized');
+    }
+
+    const activity = await analytics.getRecentActivity(currentUser.id, days);
+
+    return {
+      success: true,
+      data: activity
+    };
+  } catch (error) {
+    console.error('❌ Failed to get recent activity:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+});
