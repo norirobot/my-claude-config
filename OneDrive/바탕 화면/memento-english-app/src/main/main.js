@@ -432,8 +432,21 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
       hasEnglish: languageDetection.hasEnglish
     });
 
+    // Phase 5.3: Get error patterns for review
+    let reviewPatterns = [];
+    if (db && currentUser) {
+      try {
+        reviewPatterns = await db.getErrorPatternsForReview(currentUser.id);
+        if (reviewPatterns.length > 0) {
+          console.log(`📚 Found ${reviewPatterns.length} error patterns for review`);
+        }
+      } catch (reviewError) {
+        console.warn('⚠️ Failed to get review patterns:', reviewError.message);
+      }
+    }
+
     // Generate Sarah persona using modular service
-    const sarahPersona = generateSarahPersona(stats, languageDetection, conversationHistory);
+    const sarahPersona = generateSarahPersona(stats, languageDetection, conversationHistory, reviewPatterns);
 
     // Build conversation messages (system message goes as top-level parameter)
     const messages = [];
@@ -518,7 +531,24 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
       throw new Error('Claude API에서 유효한 응답을 받지 못했습니다');
     }
 
-    const aiResponse = data.content[0].text.trim();
+    let aiResponse = data.content[0].text.trim();
+    let errorPatterns = null;
+
+    // Phase 5.2: Parse ERROR_ANALYSIS from Sarah's response
+    const errorAnalysisMatch = aiResponse.match(/<<<ERROR_ANALYSIS>>>([\s\S]*?)<<<END_ERROR_ANALYSIS>>>/);
+    if (errorAnalysisMatch) {
+      try {
+        const errorJson = errorAnalysisMatch[1].trim();
+        errorPatterns = JSON.parse(errorJson);
+
+        // Remove ERROR_ANALYSIS section from user-visible response
+        aiResponse = aiResponse.replace(/<<<ERROR_ANALYSIS>>>[\s\S]*?<<<END_ERROR_ANALYSIS>>>/, '').trim();
+
+        console.log('🔍 Error patterns detected:', errorPatterns.errors.length);
+      } catch (parseError) {
+        console.warn('⚠️ Failed to parse ERROR_ANALYSIS:', parseError.message);
+      }
+    }
 
     console.log(`✅ Claude API 응답 성공! Response time: ${responseTime}ms`);
     console.log(`📝 AI Response: ${aiResponse.substring(0, 100)}...`);
@@ -527,7 +557,7 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
     if (db && currentUser) {
       try {
         // Save user message
-        await db.saveMessage(
+        const userMessageId = await db.saveMessage(
           currentUser.id,
           'user',
           userMessage.trim(),
@@ -545,6 +575,29 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
         );
 
         console.log('💾 Conversation saved to database');
+
+        // Phase 5.2: Save error patterns to database
+        if (errorPatterns && errorPatterns.errors && errorPatterns.errors.length > 0) {
+          console.log('📝 Saving error patterns to database...');
+          for (const error of errorPatterns.errors) {
+            try {
+              await db.saveErrorPattern(
+                currentUser.id,
+                {
+                  error_type: error.type,
+                  original_phrase: error.original,
+                  corrected_phrase: error.corrected,
+                  explanation: error.explanation,
+                  context: error.context
+                },
+                userMessageId
+              );
+              console.log(`✅ Error pattern saved: "${error.original}" → "${error.corrected}"`);
+            } catch (errorSaveError) {
+              console.error('❌ Failed to save error pattern:', errorSaveError);
+            }
+          }
+        }
       } catch (dbError) {
         console.error('❌ Failed to save conversation:', dbError);
         // Don't fail the request if database save fails
