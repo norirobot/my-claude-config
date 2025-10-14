@@ -7,12 +7,18 @@ require('dotenv').config();
 const { config } = require('../services/config');
 const { generateSarahPersona } = require('../services/sarahPersona');
 const { detectLanguage, updateLanguageStats } = require('../services/languageDetection');
+const DatabaseService = require('../services/database');
 
 // Performance optimization: use built-in fetch in Electron
 // Electron includes fetch by default, no need for external package
 
 // Keep a global reference of the window object
 let mainWindow;
+
+// Database instance (Phase 3.2)
+let db = null;
+let currentUser = null;
+let currentSessionId = null;
 
 // Performance optimization: Audio cache for repeated texts
 const audioCache = new Map();
@@ -85,8 +91,31 @@ function createWindow() {
   });
 }
 
+// Initialize database on app startup (Phase 3.2)
+async function initializeDatabase() {
+  try {
+    db = new DatabaseService();
+    await db.initialize();
+    console.log('✅ Database initialized successfully');
+
+    // Create or get default user
+    currentUser = await db.getOrCreateUser('default_user');
+    console.log('✅ Current user:', currentUser.username);
+
+    // Create new session
+    currentSessionId = `session_${Date.now()}`;
+    await db.startSession(currentUser.id, currentSessionId);
+    console.log('✅ Session started:', currentSessionId);
+  } catch (error) {
+    console.error('❌ Database initialization failed:', error);
+  }
+}
+
 // This method will be called when Electron has finished initialization
-app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+  await initializeDatabase();
+  createWindow();
+});
 
 // Quit when all windows are closed
 app.on('window-all-closed', function () {
@@ -485,6 +514,34 @@ async function callClaudeAPI(userMessage, conversationHistory = []) {
 
     console.log(`✅ Claude API 응답 성공! Response time: ${responseTime}ms`);
     console.log(`📝 AI Response: ${aiResponse.substring(0, 100)}...`);
+
+    // Phase 3.2: Save conversation to database
+    if (db && currentUser) {
+      try {
+        // Save user message
+        await db.saveMessage(
+          currentUser.id,
+          'user',
+          userMessage.trim(),
+          languageDetection.language,
+          currentSessionId
+        );
+
+        // Save AI response
+        await db.saveMessage(
+          currentUser.id,
+          'assistant',
+          aiResponse,
+          'english', // Sarah always responds in English
+          currentSessionId
+        );
+
+        console.log('💾 Conversation saved to database');
+      } catch (dbError) {
+        console.error('❌ Failed to save conversation:', dbError);
+        // Don't fail the request if database save fails
+      }
+    }
 
     return {
       success: true,
