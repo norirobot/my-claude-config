@@ -36,9 +36,19 @@ async function testCustomVoiceOutput() {
 let recognition = null;
 let isListening = false;
 
-function initializeSpeechRecognition() {
+async function initializeSpeechRecognition() {
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
         console.error('Speech recognition not supported');
+        return false;
+    }
+
+    // Request microphone permission first
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop()); // Stop immediately, we just needed permission
+        console.log('✅ Microphone permission granted');
+    } catch (error) {
+        console.error('❌ Microphone permission denied:', error);
         return false;
     }
 

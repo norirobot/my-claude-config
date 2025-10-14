@@ -35,6 +35,7 @@
             padding: 20px;
             margin: 30px 0;
             font-size: 18px;
+            white-space: pre-line;
         }
 
         .button-container {
@@ -42,6 +43,7 @@
             gap: 20px;
             justify-content: center;
             margin: 30px 0;
+            flex-wrap: wrap;
         }
 
         .voice-button {
@@ -54,279 +56,251 @@
             color: #282c34;
             font-weight: bold;
             min-width: 200px;
+            transition: all 0.3s;
         }
 
         .voice-button:hover {
             background-color: #21a8c6;
-        }
-
-        .info-panel {
-            background-color: #1e2328;
-            border-radius: 15px;
-            padding: 30px;
-            margin-top: 40px;
-            text-align: left;
-        }
-
-        .info-panel h3 {
-            color: #61dafb;
-            margin-bottom: 15px;
-        }
-
-        .info-panel ul {
-            padding-left: 20px;
-        }
-
-        .info-panel li {
-            margin: 10px 0;
-            font-size: 16px;
-        }
-
-        .preset-button {
-            background-color: #444;
-            border: 1px solid #61dafb;
-            color: #61dafb;
-            padding: 8px 15px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-
-        .preset-button:hover {
-            background-color: #61dafb;
-            color: #282c34;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(97, 218, 251, 0.3);
         }
 
         .input-container {
             margin: 20px 0;
         }
 
-        #textInput {
-            background-color: #444;
-            color: white;
-            border: 2px solid #61dafb;
-        }
-
-        #textInput:focus {
-            outline: none;
-            border-color: #21a8c6;
-            box-shadow: 0 0 5px rgba(97, 218, 251, 0.5);
-        }
-
-        .performance-panel {
+        #chatInput {
             background-color: #1e2328;
-            border: 1px solid #61dafb;
+            color: white;
+            border: 2px solid #22c55e;
+            width: 70%;
+            padding: 15px;
+            font-size: 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        #chatInput:focus {
+            outline: none;
+            border-color: #16a34a;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+
+        .conversation-container {
+            background-color: #1e2328;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .language-stats-panel {
+            background-color: #1e2328;
+            border: 2px solid #f59e0b;
             border-radius: 10px;
             padding: 15px;
             margin: 15px auto;
-            max-width: 400px;
+            max-width: 500px;
             text-align: left;
         }
 
-        .performance-panel div {
-            color: white;
-            margin: 5px 0;
+        /* Developer mode toggle */
+        .dev-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #444;
+            color: #61dafb;
+            border: 1px solid #61dafb;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            z-index: 1000;
         }
 
-        .performance-panel span {
-            color: #61dafb;
-            font-weight: bold;
+        .dev-toggle:hover {
+            background: #61dafb;
+            color: #282c34;
+        }
+
+        .dev-section {
+            display: none;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Memento English 📚</h1>
-        <p style="font-size: 20px;">자유로운 영어 대화로 한국어 의존도 0% 만들기</p>
+        <p style="font-size: 20px; color: #94a3b8;">자유로운 영어 대화로 한국어 의존도 0% 만들기</p>
 
-        <!-- Dashboard Navigation Button -->
-        <div style="text-align: center; margin: 20px 0;">
-            <button onclick="window.location.href='dashboard.html'" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 16px; transition: transform 0.2s;">
+        <!-- Dashboard Navigation -->
+        <div style="text-align: center; margin: 30px 0;">
+            <button onclick="window.location.href='dashboard.html'"
+                    style="padding: 15px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                           color: white; border: none; border-radius: 10px; cursor: pointer;
+                           font-weight: bold; font-size: 16px; transition: transform 0.2s;">
                 📊 학습 통계 대시보드
             </button>
         </div>
 
+        <!-- Status Message -->
         <div class="status-message">
-            <p id="statusMessage">✅ Step 1.5 완료! 성능 모니터링 완성 🎉 다음은 Step 1.6 (음성 품질 확인)입니다. 프리셋 버튼들을 클릭해서 다양한 음성 품질을 테스트해보세요!</p>
+            <p id="statusMessage">✨ Sarah와 영어로 대화를 시작해보세요!</p>
         </div>
 
-        <div class="input-container">
-            <input type="text"
-                   id="textInput"
-                   placeholder="음성으로 변환할 텍스트를 입력하세요..."
-                   value="Hi"
-                   style="width: 60%; padding: 15px; font-size: 16px; border-radius: 10px; border: 2px solid #61dafb; margin-bottom: 20px;">
-        </div>
-
-        <div class="button-container">
-            <button onclick="testCustomVoiceOutput()" class="voice-button">
-                🎵 Custom Text to Speech
-            </button>
-            <button onclick="testVoiceInput()" class="voice-button" id="voiceInputButton">
-                🎤 Start Voice Input
-            </button>
-        </div>
-
-        <div class="preset-container" style="margin: 20px 0;">
-            <p style="color: #61dafb; font-weight: bold;">빠른 테스트 (음성 인식이 안 될 때도 사용 가능!):</p>
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                <button onclick="setPresetText('Hi')" class="preset-button">Hi</button>
-                <button onclick="setPresetText('Hello, how are you today?')" class="preset-button">긴 문장</button>
-                <button onclick="setPresetText('Good morning!')" class="preset-button">Good morning</button>
-                <button onclick="setPresetText('Thank you very much!')" class="preset-button">Thank you</button>
-                <button onclick="setPresetText('Nice to meet you.')" class="preset-button">Nice to meet you</button>
-            </div>
-        </div>
-
-        <div class="performance-panel" id="performancePanel" style="display: none;">
-            <h4 style="color: #61dafb; margin-bottom: 10px;">📊 성능 통계</h4>
-            <div id="performanceStats" style="font-size: 14px; line-height: 1.6;">
-                <div>총 요청: <span id="totalRequests">0</span>회</div>
-                <div>캐시 히트율: <span id="cacheHitRate">0%</span></div>
-                <div>평균 응답시간: <span id="averageTime">0ms</span> (<span id="performanceGrade">N/A</span>)</div>
-                <div>최소/최대: <span id="minMaxTime">N/A</span></div>
-            </div>
-            <button onclick="togglePerformancePanel()" style="margin-top: 10px; padding: 5px 10px; background: #444; color: #61dafb; border: 1px solid #61dafb; border-radius: 4px; cursor: pointer;">숨기기</button>
-        </div>
-
-        <div style="text-align: center; margin: 10px 0;">
-            <button onclick="togglePerformancePanel()" id="showStatsButton" style="padding: 8px 15px; background: #444; color: #61dafb; border: 1px solid #61dafb; border-radius: 6px; cursor: pointer; font-size: 12px;">📊 성능 통계 보기</button>
-        </div>
-
-        <!-- Claude AI Conversation Section -->
-        <div class="status-message" style="background-color: #0d4429; border: 2px solid #16a34a;">
-            <h3 style="color: #22c55e; margin-bottom: 15px;">🎉 Step 2.4: 영어 유도 응답 시스템 완성!</h3>
-            <p>💬 새로운 기능: 문맥 기반 영어 표현 제안</p>
-            <p>📈 단계별 난이도 자동 조절 (초급→중급→고급)</p>
-            <p>🎯 학습자 수준 파악 및 맞춤형 응답</p>
-            <p>✨ Sarah가 구체적인 영어 표현 예시 제공!</p>
-        </div>
-
-        <!-- Language Statistics Panel -->
-        <div class="language-stats-panel" id="languageStatsPanel" style="display: none; background-color: #1e2328; border: 2px solid #f59e0b; border-radius: 10px; padding: 15px; margin: 15px auto; max-width: 500px; text-align: left;">
-            <h4 style="color: #f59e0b; margin-bottom: 10px;">🔍 언어 사용 통계</h4>
-            <div id="languageStatsContent" style="font-size: 14px; line-height: 1.8; color: white;">
-                <div>현재 메시지: <span id="currentLanguage" style="color: #f59e0b; font-weight: bold;">-</span></div>
-                <div>전체 메시지: <span id="totalMsgs" style="color: #61dafb;">0</span>개</div>
-                <div>영어: <span id="englishMsgs" style="color: #22c55e;">0</span>개 | 한국어: <span id="koreanMsgs" style="color: #f59e0b;">0</span>개 | 혼합: <span id="mixedMsgs" style="color: #a855f7;">0</span>개</div>
-                <div>한국어 사용률: <span id="koreanUsageRate" style="color: #f59e0b; font-weight: bold;">0%</span></div>
-                <div style="margin-top: 10px; padding: 10px; background-color: #0f172a; border-radius: 5px; font-size: 12px; color: #94a3b8;">
-                    💡 목표: 한국어 의존도 0%로 만들기! 영어로 대화할수록 Sarah가 더 칭찬해줘요 🎉
-                </div>
-            </div>
-            <button onclick="toggleLanguageStats()" style="margin-top: 10px; padding: 5px 10px; background: #444; color: #f59e0b; border: 1px solid #f59e0b; border-radius: 4px; cursor: pointer;">숨기기</button>
-        </div>
-
-        <div style="text-align: center; margin: 10px 0;">
-            <button onclick="toggleLanguageStats()" id="showLanguageStatsButton" style="padding: 8px 15px; background: #444; color: #f59e0b; border: 1px solid #f59e0b; border-radius: 6px; cursor: pointer; font-size: 12px;">🔍 언어 통계 보기</button>
-        </div>
-
+        <!-- Main Chat Input -->
         <div class="input-container">
             <input type="text"
                    id="chatInput"
-                   placeholder="Claude와 대화할 메시지를 입력하세요... (영어 권장)"
-                   value=""
-                   style="width: 70%; padding: 15px; font-size: 16px; border-radius: 10px; border: 2px solid #22c55e; margin-bottom: 20px; background-color: #1e2328; color: white;">
+                   placeholder="Sarah에게 메시지를 입력하세요... (영어 권장)"
+                   value="">
         </div>
 
-        <div class="preset-container" style="margin: 20px 0;">
-            <p style="color: #a855f7; font-weight: bold;">🎯 Step 2.6 자유 대화 테스트:</p>
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px;">
-                <button onclick="setChatPreset('Tell me about your day')" class="preset-button" style="background-color: #8b5cf6;">💬 일상 대화</button>
-                <button onclick="setChatPreset('What are your hobbies?')" class="preset-button" style="background-color: #8b5cf6;">🎨 취미 토론</button>
-                <button onclick="setChatPreset('Have you ever traveled to Japan?')" class="preset-button" style="background-color: #8b5cf6;">✈️ 여행 이야기</button>
-                <button onclick="setChatPreset('What kind of books do you enjoy?')" class="preset-button" style="background-color: #8b5cf6;">📚 독서 토론</button>
-                <button onclick="setChatPreset('I feel stressed these days')" class="preset-button" style="background-color: #8b5cf6;">💭 감정 표현</button>
-                <button onclick="setChatPreset('What is your dream?')" class="preset-button" style="background-color: #8b5cf6;">🌟 꿈과 목표</button>
-            </div>
-
-            <p style="color: #22c55e; font-weight: bold; margin-top: 20px;">🎯 Step 2.4 표현 제안 테스트:</p>
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                <button onclick="setChatPreset('안녕하세요!')" class="preset-button">🔰 인사 (초급)</button>
-                <button onclick="setChatPreset('영어 공부가 어려워요')" class="preset-button">🔰 어려움 표현</button>
-                <button onclick="setChatPreset('도와주세요')" class="preset-button">🔰 도움 요청</button>
-                <button onclick="setChatPreset('저는 책 읽는 것을 좋아해요')" class="preset-button">🔶 취미 표현 (중급)</button>
-                <button onclick="setChatPreset('What do you think about Korean food?')" class="preset-button">🇺🇸 영어 질문</button>
-                <button onclick="setChatPreset('I love books! What about you?')" class="preset-button">🇺🇸 영어 대화</button>
-            </div>
-            <p style="font-size: 12px; color: #94a3b8; margin-top: 10px;">
-                💡 Step 2.6: 자연스러운 영어 대화 + Step 2.4: 한국어 표현 제안 시스템
-            </p>
-        </div>
-
+        <!-- Main Action Buttons -->
         <div class="button-container">
-            <button onclick="console.log('🔧 Claude 버튼 클릭됨'); testClaudeConversation()" class="voice-button" style="background-color: #22c55e;">
-                🤖 Chat with Claude (Sarah)
+            <button onclick="testClaudeConversation()"
+                    class="voice-button"
+                    style="background-color: #22c55e;">
+                💬 Sarah와 대화하기
             </button>
-            <button onclick="console.log('🔧 Full Test 버튼 클릭됨'); testFullConversation()" class="voice-button" style="background-color: #a855f7;">
-                🎭 Full Test: Chat + Voice
-            </button>
-        </div>
-
-        <!-- Phase 4.3: Complete Voice-to-Voice Conversation -->
-        <div class="status-message" style="background-color: #1e3a5f; border: 2px solid #3b82f6; margin-top: 30px;">
-            <h3 style="color: #60a5fa; margin-bottom: 15px;">🚀 Phase 4.3: 완전 자동화 음성 대화</h3>
-            <p>🎤 음성 입력 → 🤖 AI 응답 → 🔊 음성 출력 → 💾 DB 저장</p>
-            <p style="font-size: 14px; color: #93c5fd; margin-top: 10px;">모든 과정이 자동으로 진행됩니다!</p>
-        </div>
-
-        <div class="button-container">
-            <button onclick="startVoiceConversation()" class="voice-button" style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); font-size: 18px; padding: 20px 30px;">
-                🎙️ 음성으로 대화하기 (완전 자동)
+            <button onclick="testFullConversation()"
+                    class="voice-button"
+                    style="background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);">
+                🔊 대화 + 음성 듣기
             </button>
         </div>
 
-        <div class="conversation-container" id="conversationContainer" style="display: none; background-color: #1e2328; border-radius: 15px; padding: 20px; margin: 20px 0; text-align: left; max-height: 400px; overflow-y: auto;">
-            <h4 style="color: #22c55e; margin-bottom: 15px;">💬 Conversation History</h4>
+        <!-- Voice Conversation (Featured) -->
+        <div style="background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+                    border: 2px solid #3b82f6; border-radius: 15px;
+                    padding: 25px; margin: 40px 0;">
+            <h3 style="color: #60a5fa; margin-bottom: 15px;">🎙️ 음성 대화 (완전 자동)</h3>
+            <p style="color: #93c5fd; margin-bottom: 20px;">말하면 Sarah가 자동으로 답변합니다</p>
+            <button onclick="startVoiceConversation()"
+                    class="voice-button"
+                    style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+                           font-size: 18px; padding: 20px 40px;">
+                🎙️ 음성으로 대화하기
+            </button>
+        </div>
+
+        <!-- Language Statistics Panel (Hidden by default) -->
+        <div class="language-stats-panel" id="languageStatsPanel" style="display: none;">
+            <h4 style="color: #f59e0b; margin-bottom: 10px;">🔍 언어 사용 통계</h4>
+            <div style="font-size: 14px; line-height: 1.8;">
+                <div>현재 메시지: <span id="currentLanguage" style="color: #f59e0b; font-weight: bold;">-</span></div>
+                <div>전체 메시지: <span id="totalMsgs" style="color: #61dafb;">0</span>개</div>
+                <div>영어: <span id="englishMsgs" style="color: #22c55e;">0</span>개 |
+                     한국어: <span id="koreanMsgs" style="color: #f59e0b;">0</span>개 |
+                     혼합: <span id="mixedMsgs" style="color: #a855f7;">0</span>개</div>
+                <div>한국어 사용률: <span id="koreanUsageRate" style="color: #f59e0b; font-weight: bold;">0%</span></div>
+                <div style="margin-top: 10px; padding: 10px; background-color: #0f172a;
+                            border-radius: 5px; font-size: 12px; color: #94a3b8;">
+                    💡 목표: 한국어 의존도 0%로 만들기!
+                </div>
+            </div>
+            <button onclick="toggleLanguageStats()"
+                    style="margin-top: 10px; padding: 5px 10px; background: #444;
+                           color: #f59e0b; border: 1px solid #f59e0b; border-radius: 4px; cursor: pointer;">
+                숨기기
+            </button>
+        </div>
+
+        <!-- Conversation History -->
+        <div class="conversation-container" id="conversationContainer" style="display: none;">
+            <h4 style="color: #22c55e; margin-bottom: 15px;">💬 대화 기록</h4>
             <div id="conversationHistory"></div>
-            <button onclick="clearConversation()" style="margin-top: 10px; padding: 5px 10px; background: #444; color: #22c55e; border: 1px solid #22c55e; border-radius: 4px; cursor: pointer;">Clear History</button>
+            <button onclick="clearConversation()"
+                    style="margin-top: 10px; padding: 8px 15px; background: #444;
+                           color: #22c55e; border: 1px solid #22c55e; border-radius: 6px; cursor: pointer;">
+                기록 삭제
+            </button>
         </div>
 
-        <div class="info-panel">
-            <h3>🎯 Current Phase: 2 (AI 대화 엔진)</h3>
-            <h4>📍 Current Step: 2.6 (자유 대화 테스트) 🚀 진행 중!</h4>
-            <p><strong>⚡ 3대 핵심 요소:</strong></p>
-            <ul>
-                <li>🎤 진짜 사람 목소리 (ElevenLabs/OpenAI) ✅</li>
-                <li>⚡ 1초 이내 응답 ✅ (평균 645ms)</li>
-                <li>🧠 완벽한 장기 기억 ✅ (localStorage + 컨텍스트 유지)</li>
-            </ul>
+        <!-- Developer Mode Sections (Hidden by default) -->
+        <div class="dev-section" id="devMode">
+            <hr style="margin: 40px 0; border-color: #444;">
+            <h3 style="color: #61dafb;">🔧 개발자 모드</h3>
 
-            <h4 style="color: #a855f7; margin-top: 25px;">🆕 Step 2.6 자유 대화 테스트:</h4>
-            <ul>
-                <li>💬 6가지 다양한 주제 (일상, 취미, 여행, 독서, 감정, 꿈)</li>
-                <li>🎭 자연스러운 영어 대화 흐름 검증</li>
-                <li>🔗 이전 대화 내용 참조 및 연속성 확인</li>
-                <li>🌊 주제 자유롭게 전환 가능성 테스트</li>
-                <li>🎯 Sarah 페르소나의 일관성 및 친근함 평가</li>
-                <li>📊 언어 감지, 표현 제안, 컨텍스트 유지 통합 검증</li>
-            </ul>
+            <!-- Voice Test Section -->
+            <div style="background-color: #1e2328; border-radius: 15px; padding: 20px; margin: 20px 0;">
+                <h4 style="color: #61dafb;">음성 테스트</h4>
+                <input type="text"
+                       id="textInput"
+                       placeholder="음성으로 변환할 텍스트..."
+                       value="Hi"
+                       style="width: 60%; padding: 12px; font-size: 14px; border-radius: 8px;
+                              border: 2px solid #61dafb; margin: 10px 0;
+                              background-color: #444; color: white;">
+                <div class="button-container">
+                    <button onclick="testCustomVoiceOutput()" class="voice-button">
+                        🎵 Text to Speech
+                    </button>
+                    <button onclick="testVoiceInput()" class="voice-button" id="voiceInputButton">
+                        🎤 Voice Input
+                    </button>
+                </div>
+            </div>
 
-            <h4 style="color: #a855f7; margin-top: 20px;">🧪 Step 2.6 테스트 시나리오:</h4>
-            <ul>
-                <li>1️⃣ 💬 일상 대화: "Tell me about your day" → Sarah의 자연스러운 응답</li>
-                <li>2️⃣ 🎨 취미 토론: "What are your hobbies?" → 취미에 대해 토론</li>
-                <li>3️⃣ ✈️ 여행 이야기: "Have you ever traveled to Japan?" → 여행 경험 공유</li>
-                <li>4️⃣ 📚 독서 토론: "What kind of books do you enjoy?" → 책 주제로 대화</li>
-                <li>5️⃣ 💭 감정 표현: "I feel stressed these days" → 공감 및 지지</li>
-                <li>6️⃣ 🌟 꿈과 목표: "What is your dream?" → 미래 계획 공유</li>
-            </ul>
+            <!-- Performance Stats -->
+            <div style="text-align: center; margin: 10px 0;">
+                <button onclick="togglePerformancePanel()" id="showStatsButton"
+                        style="padding: 8px 15px; background: #444; color: #61dafb;
+                               border: 1px solid #61dafb; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                    📊 성능 통계 보기
+                </button>
+            </div>
 
-            <h4 style="color: #22c55e; margin-top: 20px;">📚 Phase 2 진행률: 86% (6/7)</h4>
-            <ul>
-                <li>✅ Step 2.1: Claude API 단독 테스트</li>
-                <li>✅ Step 2.2: Sarah 페르소나 정의</li>
-                <li>✅ Step 2.3: 한국어 감지 로직</li>
-                <li>✅ Step 2.4: 영어 유도 응답 시스템</li>
-                <li>✅ Step 2.5: 대화 컨텍스트 유지 (localStorage 저장, 최대 10개 메시지)</li>
-                <li>🚀 Step 2.6: 자유 대화 테스트 (현재 진행 중)</li>
-                <li>⏳ Step 2.7: 전체 AI 시스템 통합 테스트</li>
-            </ul>
+            <div class="performance-panel" id="performancePanel" style="display: none; background-color: #1e2328;
+                                                                           border: 1px solid #61dafb; border-radius: 10px;
+                                                                           padding: 15px; margin: 15px auto;
+                                                                           max-width: 400px; text-align: left;">
+                <h4 style="color: #61dafb; margin-bottom: 10px;">📊 성능 통계</h4>
+                <div style="font-size: 14px; line-height: 1.6;">
+                    <div>총 요청: <span id="totalRequests" style="color: #61dafb; font-weight: bold;">0</span>회</div>
+                    <div>캐시 히트율: <span id="cacheHitRate" style="color: #61dafb; font-weight: bold;">0%</span></div>
+                    <div>평균 응답시간: <span id="averageTime" style="color: #61dafb; font-weight: bold;">0ms</span>
+                         (<span id="performanceGrade" style="color: #61dafb; font-weight: bold;">N/A</span>)</div>
+                    <div>최소/최대: <span id="minMaxTime" style="color: #61dafb; font-weight: bold;">N/A</span></div>
+                </div>
+                <button onclick="togglePerformancePanel()"
+                        style="margin-top: 10px; padding: 5px 10px; background: #444;
+                               color: #61dafb; border: 1px solid #61dafb; border-radius: 4px; cursor: pointer;">
+                    숨기기
+                </button>
+            </div>
+
+            <div style="text-align: center; margin: 10px 0;">
+                <button onclick="toggleLanguageStats()" id="showLanguageStatsButton"
+                        style="padding: 8px 15px; background: #444; color: #f59e0b;
+                               border: 1px solid #f59e0b; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                    🔍 언어 통계 보기
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- External JavaScript file for better code organization -->
+    <!-- Developer Mode Toggle Button -->
+    <button class="dev-toggle" onclick="toggleDevMode()">
+        🔧 개발자 모드
+    </button>
+
+    <!-- External JavaScript -->
     <script src="renderer-app.js"></script>
+
+    <script>
+        // Developer mode toggle
+        function toggleDevMode() {
+            const devMode = document.getElementById('devMode');
+            if (devMode.style.display === 'none' || !devMode.style.display) {
+                devMode.style.display = 'block';
+            } else {
+                devMode.style.display = 'none';
+            }
+        }
+    </script>
 </body>
 </html>
