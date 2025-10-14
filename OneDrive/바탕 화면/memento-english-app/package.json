@@ -8,7 +8,14 @@
     "dev": "electron . --dev",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["electron", "react", "english", "learning", "voice", "ai"],
+  "keywords": [
+    "electron",
+    "react",
+    "english",
+    "learning",
+    "voice",
+    "ai"
+  ],
   "author": "Memento Team",
   "license": "MIT",
   "dependencies": {
@@ -16,6 +23,7 @@
     "dotenv": "^17.2.2",
     "electron": "^38.2.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "sqlite3": "^5.1.7"
   }
 }
