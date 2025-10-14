@@ -96,6 +96,26 @@ class DatabaseService {
         message_count INTEGER DEFAULT 0,
         english_percentage REAL DEFAULT 0.0,
         FOREIGN KEY (user_id) REFERENCES users (id)
+      )`,
+
+      // 5. Error Patterns 테이블 - 실수 패턴 추적 (Phase 5.1)
+      `CREATE TABLE IF NOT EXISTS error_patterns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        error_type TEXT NOT NULL CHECK(error_type IN ('grammar', 'vocabulary', 'pronunciation', 'expression')),
+        original_phrase TEXT NOT NULL,
+        corrected_phrase TEXT NOT NULL,
+        explanation TEXT,
+        context TEXT,
+        first_occurrence DATETIME DEFAULT CURRENT_TIMESTAMP,
+        last_reviewed DATETIME,
+        next_review_date DATETIME,
+        review_count INTEGER DEFAULT 0,
+        mastery_level INTEGER DEFAULT 0 CHECK(mastery_level >= 0 AND mastery_level <= 5),
+        status TEXT DEFAULT 'learning' CHECK(status IN ('learning', 'reviewing', 'mastered')),
+        conversation_id INTEGER,
+        FOREIGN KEY (user_id) REFERENCES users (id),
+        FOREIGN KEY (conversation_id) REFERENCES conversations (id)
       )`
     ];
 
@@ -329,10 +349,130 @@ class DatabaseService {
   }
 
   /**
+   * Phase 5.1: Error Pattern 저장
+   */
+  async saveErrorPattern(userId, errorData, conversationId = null) {
+    const {
+      error_type,
+      original_phrase,
+      corrected_phrase,
+      explanation,
+      context
+    } = errorData;
+
+    // 동일한 실수 패턴이 이미 있는지 확인
+    const existing = await this.get(
+      `SELECT * FROM error_patterns
+       WHERE user_id = ? AND original_phrase = ? AND corrected_phrase = ?`,
+      [userId, original_phrase, corrected_phrase]
+    );
+
+    if (existing) {
+      // 이미 있으면 발생 횟수만 증가 (복습 필요 표시)
+      await this.run(
+        `UPDATE error_patterns
+         SET first_occurrence = ?, context = ?
+         WHERE id = ?`,
+        [new Date().toISOString(), context, existing.id]
+      );
+      return existing.id;
+    } else {
+      // 새로운 실수 패턴 저장
+      const result = await this.run(
+        `INSERT INTO error_patterns
+         (user_id, error_type, original_phrase, corrected_phrase, explanation, context, conversation_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [userId, error_type, original_phrase, corrected_phrase, explanation, context, conversationId]
+      );
+      return result.lastID;
+    }
+  }
+
+  /**
+   * Phase 5.3: 복습이 필요한 Error Pattern 조회
+   */
+  async getErrorPatternsForReview(userId) {
+    const now = new Date().toISOString();
+    return await this.all(
+      `SELECT * FROM error_patterns
+       WHERE user_id = ?
+       AND status != 'mastered'
+       AND (next_review_date IS NULL OR next_review_date <= ?)
+       ORDER BY mastery_level ASC, first_occurrence ASC
+       LIMIT 5`,
+      [userId, now]
+    );
+  }
+
+  /**
+   * Phase 5.5: Mastery Level 업데이트
+   */
+  async updateErrorPatternMastery(errorPatternId, isCorrect) {
+    const pattern = await this.get(
+      'SELECT * FROM error_patterns WHERE id = ?',
+      [errorPatternId]
+    );
+
+    if (!pattern) return;
+
+    let newMasteryLevel = pattern.mastery_level;
+    let newStatus = pattern.status;
+
+    if (isCorrect) {
+      // 맞았을 때
+      newMasteryLevel = Math.min(5, pattern.mastery_level + 1);
+
+      if (newMasteryLevel >= 5) {
+        newStatus = 'mastered';
+      } else {
+        newStatus = 'reviewing';
+      }
+    } else {
+      // 틀렸을 때 - 다시 처음부터
+      newMasteryLevel = Math.max(0, pattern.mastery_level - 2);
+      newStatus = 'learning';
+    }
+
+    // 다음 복습 날짜 계산 (SM-2 알고리즘 간소화)
+    const intervals = [1, 3, 7, 14, 30]; // 일 단위
+    const intervalIndex = Math.min(pattern.review_count, intervals.length - 1);
+    const nextReviewDate = new Date();
+    nextReviewDate.setDate(nextReviewDate.getDate() + intervals[intervalIndex]);
+
+    await this.run(
+      `UPDATE error_patterns
+       SET mastery_level = ?,
+           status = ?,
+           last_reviewed = CURRENT_TIMESTAMP,
+           next_review_date = ?,
+           review_count = review_count + 1
+       WHERE id = ?`,
+      [newMasteryLevel, newStatus, nextReviewDate.toISOString(), errorPatternId]
+    );
+  }
+
+  /**
+   * Phase 5.1: 사용자의 모든 Error Pattern 조회
+   */
+  async getUserErrorPatterns(userId, status = null) {
+    let sql = 'SELECT * FROM error_patterns WHERE user_id = ?';
+    const params = [userId];
+
+    if (status) {
+      sql += ' AND status = ?';
+      params.push(status);
+    }
+
+    sql += ' ORDER BY first_occurrence DESC';
+
+    return await this.all(sql, params);
+  }
+
+  /**
    * 데이터베이스 초기화 (테스트용)
    */
   async reset() {
-    const tables = ['users', 'conversations', 'learning_stats', 'sessions'];
+    const tables = ['users', 'conversations', 'learning_stats', 'sessions', 'error_patterns'];
     for (const table of tables) {
       await this.run(`DELETE FROM ${table}`);
     }
