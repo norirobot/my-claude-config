@@ -22,7 +22,7 @@ const config = {
     claude: {
       apiKey: process.env.CLAUDE_API_KEY || '',
       model: process.env.AI_MODEL || 'claude-3-5-sonnet-20241022',
-      maxTokens: parseInt(process.env.MAX_TOKENS) || 150,
+      maxTokens: parseInt(process.env.MAX_TOKENS) || 300,
       temperature: parseFloat(process.env.TEMPERATURE) || 0.7
     }
   },
