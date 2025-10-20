@@ -178,8 +178,19 @@
                     border: 2px solid #3b82f6; border-radius: 15px;
                     padding: 25px; margin: 40px 0;">
             <h3 style="color: #60a5fa; margin-bottom: 15px;">🎙️ 음성 대화 (완전 자동)</h3>
-            <p style="color: #93c5fd; margin-bottom: 20px;">말하면 Sarah가 자동으로 답변합니다</p>
-            <button onclick="startVoiceConversation()"
+
+            <!-- 사용법 안내 -->
+            <div style="background: rgba(59, 130, 246, 0.2); border-radius: 10px; padding: 15px; margin-bottom: 20px;">
+                <p style="color: #fbbf24; margin: 0; font-weight: bold; font-size: 16px;">📝 사용법:</p>
+                <p style="color: #93c5fd; margin: 10px 0 0 0; line-height: 1.8;">
+                    1️⃣ 버튼 클릭 → 녹음 시작 (버튼이 빨간색으로 변함)<br>
+                    2️⃣ 영어로 말하기<br>
+                    3️⃣ <span style="color: #fbbf24; font-weight: bold;">버튼 다시 클릭</span> → 자동 처리 (Whisper → AI → 음성)
+                </p>
+            </div>
+
+            <button id="voiceConversationButton"
+                    onclick="startVoiceConversation()"
                     class="voice-button"
                     style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
                            font-size: 18px; padding: 20px 40px;">

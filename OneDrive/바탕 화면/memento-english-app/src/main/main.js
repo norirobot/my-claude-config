@@ -9,6 +9,7 @@ const { generateSarahPersona } = require('../services/sarahPersona');
 const { detectLanguage, updateLanguageStats } = require('../services/languageDetection');
 const DatabaseService = require('../services/database');
 const LearningAnalytics = require('../services/learningAnalytics');
+const { transcribeAudio, validateApiKey } = require('../services/whisperService');
 
 // Performance optimization: use built-in fetch in Electron
 // Electron includes fetch by default, no need for external package
@@ -366,10 +367,54 @@ ipcMain.handle('text-to-speech', async (event, text) => {
   }
 });
 
-ipcMain.handle('speech-to-text', async (event, audioData) => {
-  // Speech recognition will be implemented here
-  console.log('Speech to text requested');
-  return { success: true, message: 'Speech to text not implemented yet' };
+// Phase 6: Whisper API Speech-to-Text handler
+ipcMain.handle('speech-to-text', async (event, audioBuffer, filename = 'recording.webm') => {
+  const startTime = Date.now();
+  console.log('🎤 Speech-to-text requested via Whisper API');
+
+  try {
+    // Validate API key first
+    if (!validateApiKey()) {
+      throw new Error('OpenAI API key is not configured. Please add OPENAI_API_KEY to .env file');
+    }
+
+    // Convert audioBuffer to Buffer if needed
+    const buffer = Buffer.isBuffer(audioBuffer) ? audioBuffer : Buffer.from(audioBuffer);
+
+    if (buffer.length === 0) {
+      throw new Error('Audio data is empty. Please record some audio first');
+    }
+
+    console.log(`📦 Received audio data: ${(buffer.length / 1024).toFixed(2)}KB`);
+
+    // Call Whisper API
+    const result = await transcribeAudio(buffer, filename);
+
+    if (!result.success) {
+      throw new Error(result.error || 'Transcription failed');
+    }
+
+    const totalTime = Date.now() - startTime;
+    console.log(`✅ Speech-to-text completed in ${totalTime}ms`);
+
+    return {
+      success: true,
+      text: result.text,
+      duration: totalTime,
+      message: `✅ 음성 인식 완료 (${totalTime}ms): "${result.text}"`
+    };
+
+  } catch (error) {
+    const totalTime = Date.now() - startTime;
+    console.error('❌ Speech-to-text error:', error.message);
+
+    return {
+      success: false,
+      error: error.message,
+      duration: totalTime,
+      message: `❌ 음성 인식 실패: ${error.message}`
+    };
+  }
 });
 
 // Claude API conversation handler

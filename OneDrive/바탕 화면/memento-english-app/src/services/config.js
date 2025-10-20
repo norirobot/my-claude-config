@@ -24,6 +24,11 @@ const config = {
       model: process.env.AI_MODEL || 'claude-3-5-sonnet-20241022',
       maxTokens: parseInt(process.env.MAX_TOKENS) || 300,
       temperature: parseFloat(process.env.TEMPERATURE) || 0.7
+    },
+    openai: {
+      apiKey: process.env.OPENAI_API_KEY || '',
+      whisperModel: process.env.WHISPER_MODEL || 'whisper-1',
+      transcriptionTimeout: parseInt(process.env.WHISPER_TIMEOUT) || 15000
     }
   },
 
@@ -145,7 +150,9 @@ function checkApiKeys() {
     elevenlabs: !!config.apis.elevenlabs.apiKey &&
                 config.apis.elevenlabs.apiKey !== 'your_elevenlabs_api_key_here',
     claude: !!config.apis.claude.apiKey &&
-            config.apis.claude.apiKey !== 'your_claude_api_key_here'
+            config.apis.claude.apiKey !== 'your_claude_api_key_here',
+    openai: !!config.apis.openai.apiKey &&
+            config.apis.openai.apiKey !== 'your_openai_api_key_here'
   };
 }
 

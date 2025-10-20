@@ -32,135 +32,188 @@ async function testCustomVoiceOutput() {
     }
 }
 
-// Speech Recognition Variables
-let recognition = null;
-let isListening = false;
+// ==================== Phase 6: Whisper API 음성 인식 ====================
+// MediaRecorder API를 사용한 로컬 녹음 → Whisper API 전송 방식
 
-async function initializeSpeechRecognition() {
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        console.error('Speech recognition not supported');
-        return false;
-    }
+// Recording Variables
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let recordingStream = null;
 
-    // Request microphone permission first
+/**
+ * Initialize MediaRecorder for audio recording
+ * MediaRecorder API는 Electron에서 완벽하게 작동합니다
+ */
+async function initializeRecording() {
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop()); // Stop immediately, we just needed permission
+        // Request microphone permission
+        recordingStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+                channelCount: 1, // Mono for smaller file size
+                sampleRate: 16000, // 16kHz is optimal for Whisper
+                echoCancellation: true,
+                noiseSuppression: true
+            }
+        });
+
         console.log('✅ Microphone permission granted');
+        return true;
     } catch (error) {
         console.error('❌ Microphone permission denied:', error);
+        document.getElementById('statusMessage').textContent =
+            '❌ 마이크 권한이 거부되었습니다. 브라우저 설정에서 마이크 권한을 허용해주세요.';
         return false;
     }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    recognition = new SpeechRecognition();
-
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = function() {
-        isListening = true;
-        console.log('🎤 Speech recognition started');
-        updateVoiceInputButton(true);
-    };
-
-    recognition.onresult = function(event) {
-        let finalTranscript = '';
-        let interimTranscript = '';
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-                finalTranscript += transcript;
-            } else {
-                interimTranscript += transcript;
-            }
-        }
-
-        if (finalTranscript) {
-            document.getElementById('textInput').value = finalTranscript.trim();
-            document.getElementById('statusMessage').textContent = `✅ 음성 인식 완료: "${finalTranscript.trim()}"`;
-        } else if (interimTranscript) {
-            document.getElementById('statusMessage').textContent = `🎤 인식 중: "${interimTranscript}"`;
-        }
-    };
-
-    recognition.onerror = function(event) {
-        console.error('Speech recognition error:', event.error);
-        let errorMessage = '음성 인식 실패';
-        let suggestion = '';
-
-        switch(event.error) {
-            case 'no-speech':
-                errorMessage = '음성이 감지되지 않았습니다';
-                suggestion = '마이크에 가까이 말씀해주세요';
-                break;
-            case 'audio-capture':
-                errorMessage = '마이크 오류';
-                suggestion = '마이크가 제대로 연결되어 있는지 확인해주세요';
-                break;
-            case 'not-allowed':
-                errorMessage = '마이크 권한이 거부되었습니다';
-                suggestion = '브라우저 설정에서 마이크 권한을 허용해주세요';
-                break;
-            case 'network':
-                errorMessage = '네트워크 오류로 음성 인식에 실패했습니다';
-                suggestion = '인터넷 연결을 확인해주세요';
-                break;
-            default:
-                errorMessage = `음성 인식 실패: ${event.error}`;
-                suggestion = '다시 시도해주세요';
-        }
-
-        document.getElementById('statusMessage').innerHTML = `❌ ${errorMessage}<br>💡 ${suggestion}`;
-        updateVoiceInputButton(false);
-    };
-
-    recognition.onend = function() {
-        isListening = false;
-        console.log('✅ Speech recognition ended');
-        updateVoiceInputButton(false);
-    };
-
-    return true;
 }
 
-function updateVoiceInputButton(listening) {
+/**
+ * Start recording audio
+ */
+async function startRecording() {
+    if (isRecording) {
+        console.warn('⚠️ Recording already in progress');
+        return;
+    }
+
+    // Initialize stream if not already done
+    if (!recordingStream) {
+        const initialized = await initializeRecording();
+        if (!initialized) return;
+    }
+
+    // Reset audio chunks
+    audioChunks = [];
+
+    // Create MediaRecorder instance
+    mediaRecorder = new MediaRecorder(recordingStream, {
+        mimeType: 'audio/webm;codecs=opus' // Whisper supports webm
+    });
+
+    mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+            audioChunks.push(event.data);
+            console.log(`📦 Audio chunk received: ${event.data.size} bytes`);
+        }
+    };
+
+    mediaRecorder.onstop = async () => {
+        console.log('🎤 Recording stopped, processing audio...');
+        await processRecording();
+    };
+
+    mediaRecorder.onerror = (event) => {
+        console.error('❌ MediaRecorder error:', event.error);
+        document.getElementById('statusMessage').textContent = '❌ 녹음 중 오류가 발생했습니다';
+        isRecording = false;
+        updateVoiceInputButton(false);
+    };
+
+    // Start recording
+    mediaRecorder.start();
+    isRecording = true;
+    updateVoiceInputButton(true);
+
+    console.log('🎤 Recording started...');
+    document.getElementById('statusMessage').textContent = '🎤 녹음 중... 다시 버튼을 눌러 완료하세요';
+}
+
+/**
+ * Stop recording audio
+ */
+function stopRecording() {
+    if (!isRecording || !mediaRecorder) {
+        console.warn('⚠️ No recording in progress');
+        return;
+    }
+
+    mediaRecorder.stop();
+    isRecording = false;
+    updateVoiceInputButton(false);
+
+    console.log('⏹️ Stopping recording...');
+    document.getElementById('statusMessage').textContent = '⏹️ 녹음 완료, 음성 인식 처리 중...';
+}
+
+/**
+ * Process recorded audio and send to Whisper API
+ */
+async function processRecording() {
+    const startTime = Date.now();
+
+    try {
+        // Combine all audio chunks into a single Blob
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        console.log(`📦 Audio blob created: ${(audioBlob.size / 1024).toFixed(2)}KB`);
+
+        if (audioBlob.size === 0) {
+            throw new Error('녹음된 오디오가 없습니다');
+        }
+
+        // Convert Blob to ArrayBuffer
+        const arrayBuffer = await audioBlob.arrayBuffer();
+        const buffer = new Uint8Array(arrayBuffer);
+
+        console.log('🚀 Sending audio to Whisper API via IPC...');
+        document.getElementById('statusMessage').textContent = '🤖 Whisper API로 음성 인식 중...';
+
+        // Send to main process for Whisper API call
+        const result = await ipcRenderer.invoke('speech-to-text', buffer, 'recording.webm');
+
+        const totalTime = Date.now() - startTime;
+
+        if (result.success) {
+            // Update text input with transcribed text
+            document.getElementById('textInput').value = result.text;
+            document.getElementById('statusMessage').textContent =
+                `✅ 음성 인식 완료 (${totalTime}ms): "${result.text}"`;
+            console.log('✅ Speech-to-text successful:', result.text);
+        } else {
+            throw new Error(result.error || 'Whisper API 호출 실패');
+        }
+    } catch (error) {
+        const totalTime = Date.now() - startTime;
+        console.error('❌ processRecording error:', error);
+        document.getElementById('statusMessage').textContent =
+            `❌ 음성 인식 실패 (${totalTime}ms): ${error.message}`;
+    }
+}
+
+/**
+ * Toggle recording on/off
+ */
+async function toggleRecording() {
+    if (isRecording) {
+        stopRecording();
+    } else {
+        await startRecording();
+    }
+}
+
+/**
+ * Update voice input button UI based on recording state
+ */
+function updateVoiceInputButton(recording) {
     const button = document.getElementById('voiceInputButton');
-    if (listening) {
-        button.textContent = '⏹️ Stop Listening';
+    if (recording) {
+        button.textContent = '⏹️ Stop Recording';
         button.style.backgroundColor = '#ff6b6b';
         button.style.color = 'white';
+        button.style.boxShadow = '0 0 20px rgba(255, 107, 107, 0.6)'; // Pulsing effect
     } else {
         button.textContent = '🎤 Start Voice Input';
         button.style.backgroundColor = '#61dafb';
         button.style.color = '#282c34';
+        button.style.boxShadow = 'none';
     }
 }
 
+/**
+ * Phase 6: Main voice input function using MediaRecorder + Whisper API
+ * Replaces the old Web Speech API implementation
+ */
 async function testVoiceInput() {
-    if (!recognition) {
-        const initialized = await initializeSpeechRecognition();
-        if (!initialized) {
-            document.getElementById('statusMessage').textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않거나 마이크 권한이 거부되었습니다';
-            return;
-        }
-    }
-
-    if (isListening) {
-        recognition.stop();
-        document.getElementById('statusMessage').textContent = '✅ 음성 인식을 중지했습니다';
-    } else {
-        document.getElementById('statusMessage').textContent = '🎤 음성 인식을 시작합니다. 말씀해주세요...';
-        try {
-            recognition.start();
-        } catch (error) {
-            console.error('Failed to start recognition:', error);
-            document.getElementById('statusMessage').textContent = '❌ 음성 인식 시작에 실패했습니다';
-        }
-    }
+    await toggleRecording();
 }
 
 function setPresetText(text) {
@@ -469,120 +522,149 @@ function clearConversation() {
     document.getElementById('statusMessage').textContent = '✅ 대화 기록이 삭제되었습니다 (localStorage에서 제거됨)';
 }
 
-// Phase 4.3: Complete voice-to-voice conversation with auto-save
-// Voice Input → AI Response → Voice Output → DB Save (Fully Automated)
+// Phase 6: Complete voice-to-voice conversation with MediaRecorder + Whisper
+// Voice Input (MediaRecorder) → Whisper API → Claude AI → ElevenLabs TTS → Audio Output
 async function startVoiceConversation() {
     const statusMessage = document.getElementById('statusMessage');
+    const button = document.getElementById('voiceConversationButton');
 
-    if (!recognition) {
-        const initialized = await initializeSpeechRecognition();
+    // 토글 기능: 녹음 중이면 중지
+    if (isRecording) {
+        console.log('⏹️ Stopping voice conversation recording...');
+        mediaRecorder.stop();
+        isRecording = false;
+
+        // 버튼 UI 복원
+        if (button) {
+            button.textContent = '🎙️ 음성으로 대화하기';
+            button.style.background = 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)';
+            button.style.boxShadow = 'none';
+        }
+
+        statusMessage.textContent = '⏹️ 녹음 완료, 음성 인식 처리 중...';
+        return;
+    }
+
+    // Initialize recording stream if needed
+    if (!recordingStream) {
+        const initialized = await initializeRecording();
         if (!initialized) {
-            statusMessage.textContent = '❌ 이 브라우저는 음성 인식을 지원하지 않거나 마이크 권한이 거부되었습니다';
+            statusMessage.textContent = '❌ 마이크 권한이 거부되었습니다';
             return;
         }
     }
 
-    if (isListening) {
-        statusMessage.textContent = '⚠️ 이미 음성 인식이 진행 중입니다';
-        return;
-    }
-
     statusMessage.textContent = '🎤 음성 대화 시작! 말씀해주세요...';
 
-    // Store original handlers
-    const originalOnResult = recognition.onresult;
-    const originalOnEnd = recognition.onend;
+    // Reset audio chunks
+    audioChunks = [];
 
-    // Phase 4.3: Enhanced voice recognition with auto-conversation
-    recognition.onresult = async function(event) {
-        let finalTranscript = '';
-        let interimTranscript = '';
+    // Create MediaRecorder instance
+    mediaRecorder = new MediaRecorder(recordingStream, {
+        mimeType: 'audio/webm;codecs=opus'
+    });
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-                finalTranscript += transcript;
-            } else {
-                interimTranscript += transcript;
+    mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+            audioChunks.push(event.data);
+        }
+    };
+
+    // Phase 6: Enhanced recording completion with full AI conversation flow
+    mediaRecorder.onstop = async () => {
+        console.log('🎤 Recording stopped, processing full conversation...');
+
+        try {
+            const startTime = Date.now();
+
+            // Step 1: Convert audio to text using Whisper
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            if (audioBlob.size === 0) {
+                throw new Error('녹음된 오디오가 없습니다');
             }
-        }
 
-        if (interimTranscript) {
-            statusMessage.textContent = `🎤 인식 중: "${interimTranscript}"`;
-        }
+            const arrayBuffer = await audioBlob.arrayBuffer();
+            const buffer = new Uint8Array(arrayBuffer);
 
-        if (finalTranscript) {
-            const userMessage = finalTranscript.trim();
+            statusMessage.textContent = '🤖 Whisper API로 음성 인식 중...';
+            const whisperResult = await ipcRenderer.invoke('speech-to-text', buffer, 'recording.webm');
+
+            if (!whisperResult.success) {
+                throw new Error(whisperResult.error || 'Whisper API 실패');
+            }
+
+            const userMessage = whisperResult.text;
             statusMessage.textContent = `✅ 음성 인식 완료: "${userMessage}"\n🤖 AI 응답 생성 중...`;
 
-            try {
-                const startTime = Date.now();
+            // Step 2: Get AI response from Claude
+            const claudeResult = await ipcRenderer.invoke('chat-with-claude', userMessage, conversationHistory);
 
-                // Step 1: Get AI response
-                const claudeResult = await ipcRenderer.invoke('chat-with-claude', userMessage, conversationHistory);
+            if (claudeResult.success) {
+                // Add to conversation history
+                conversationHistory.push({
+                    role: 'user',
+                    content: userMessage
+                });
 
-                if (claudeResult.success) {
-                    // Add to conversation history
-                    conversationHistory.push({
-                        role: 'user',
-                        content: userMessage
-                    });
+                conversationHistory.push({
+                    role: 'assistant',
+                    content: claudeResult.message
+                });
 
-                    conversationHistory.push({
-                        role: 'assistant',
-                        content: claudeResult.message
-                    });
+                // Save to localStorage
+                conversationHistory = saveConversationHistory(conversationHistory);
+                updateConversationDisplay();
 
-                    // Save to localStorage
-                    conversationHistory = saveConversationHistory(conversationHistory);
-                    updateConversationDisplay();
-
-                    // Update language statistics
-                    if (claudeResult.languageDetection && claudeResult.languageStats) {
-                        updateLanguageStatsDisplay(claudeResult.languageDetection, claudeResult.languageStats);
-                    }
-
-                    statusMessage.textContent = `✅ AI 응답 완료 (${claudeResult.responseTime}ms)\n🔊 음성으로 변환 중...`;
-
-                    // Step 2: Convert to speech
-                    const speechResult = await ipcRenderer.invoke('text-to-speech', claudeResult.message);
-
-                    const totalTime = Date.now() - startTime;
-
-                    if (speechResult.success) {
-                        const langEmoji = claudeResult.languageDetection?.detected === 'korean' ? '🇰🇷' :
-                                         claudeResult.languageDetection?.detected === 'english' ? '🇺🇸' : '🌐';
-
-                        statusMessage.textContent = `✅ 음성 대화 완료! ${langEmoji}\n` +
-                            `⏱️ 총 ${totalTime}ms | 🤖 AI: ${claudeResult.responseTime}ms | 🔊 음성: ${speechResult.responseTime}ms\n` +
-                            `💾 데이터베이스 저장 완료! 🎤 계속 말씀하시려면 버튼을 다시 누르세요.`;
-                    } else {
-                        statusMessage.textContent = `⚠️ AI 성공, 음성 실패: ${speechResult.message}\n💾 대화는 저장되었습니다.`;
-                    }
-                } else {
-                    statusMessage.textContent = `❌ AI 오류: ${claudeResult.error}`;
+                // Update language statistics
+                if (claudeResult.languageDetection && claudeResult.languageStats) {
+                    updateLanguageStatsDisplay(claudeResult.languageDetection, claudeResult.languageStats);
                 }
-            } catch (error) {
-                console.error('❌ Voice conversation error:', error);
-                statusMessage.textContent = `❌ 오류 발생: ${error.message}`;
+
+                statusMessage.textContent = `✅ AI 응답 완료 (${claudeResult.responseTime}ms)\n🔊 음성으로 변환 중...`;
+
+                // Step 3: Convert AI response to speech
+                const speechResult = await ipcRenderer.invoke('text-to-speech', claudeResult.message);
+
+                const totalTime = Date.now() - startTime;
+
+                if (speechResult.success) {
+                    const langEmoji = claudeResult.languageDetection?.detected === 'korean' ? '🇰🇷' :
+                                     claudeResult.languageDetection?.detected === 'english' ? '🇺🇸' : '🌐';
+
+                    statusMessage.textContent = `✅ 음성 대화 완료! ${langEmoji}\n` +
+                        `⏱️ 총 ${totalTime}ms | 🎤 Whisper: ${whisperResult.duration}ms | 🤖 AI: ${claudeResult.responseTime}ms | 🔊 음성: ${speechResult.responseTime}ms\n` +
+                        `💾 대화 저장 완료! 🎤 계속 말씀하시려면 버튼을 다시 누르세요.`;
+                } else {
+                    statusMessage.textContent = `⚠️ AI 성공, 음성 실패: ${speechResult.message}\n💾 대화는 저장되었습니다.`;
+                }
+            } else {
+                statusMessage.textContent = `❌ AI 오류: ${claudeResult.error}`;
             }
+        } catch (error) {
+            console.error('❌ Voice conversation error:', error);
+            statusMessage.textContent = `❌ 오류 발생: ${error.message}`;
         }
     };
 
-    recognition.onend = function() {
-        isListening = false;
+    mediaRecorder.onerror = (event) => {
+        console.error('❌ MediaRecorder error:', event.error);
+        statusMessage.textContent = '❌ 녹음 중 오류가 발생했습니다';
+        isRecording = false;
         updateVoiceInputButton(false);
-        // Restore original handlers
-        recognition.onresult = originalOnResult;
-        recognition.onend = originalOnEnd;
     };
 
-    try {
-        recognition.start();
-    } catch (error) {
-        console.error('Failed to start voice conversation:', error);
-        statusMessage.textContent = '❌ 음성 인식 시작 실패';
+    // Start recording
+    mediaRecorder.start();
+    isRecording = true;
+
+    // 버튼 UI 녹음 중으로 변경
+    if (button) {
+        button.textContent = '⏹️ Stop Recording (녹음 중지)';
+        button.style.background = '#ff6b6b';
+        button.style.boxShadow = '0 0 20px rgba(255, 107, 107, 0.6)';
     }
+
+    console.log('🎤 Voice conversation recording started...');
 }
 
 // DOM ready event - unified
@@ -624,6 +706,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // 파일 로드 확인
 console.log('✅ Memento English 렌더러 앱이 로드되었습니다!');
-console.log('🎯 Phase 1~3 완료!');
-console.log('🚀 Phase 4 진행 중: 통합 및 최적화');
-console.log('✅ Step 4.1: 음성 + AI 통합 개선 완료!');
+console.log('🎯 Phase 1~5 완료!');
+console.log('🚀 Phase 6 완료: Whisper API 음성 인식 통합!');
+console.log('✅ MediaRecorder API + Whisper Speech-to-Text 구현 완료!');
